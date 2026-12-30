@@ -78,11 +78,21 @@ def qt_version():
     return run("qmake6", "-query", "QT_VERSION")
 
 
-def hyprland_version():
-    try:
-        return json.loads(run("hyprctl", "version", "-j")).get("version", "")
-    except ValueError:
-        return ""
+def compositor_info():
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        try:
+            ver = json.loads(run("hyprctl", "version", "-j")).get("version", "")
+            return f"Hyprland {ver}".strip()
+        except ValueError:
+            return "Hyprland"
+    if os.environ.get("NIRI_SOCKET"):
+        m = re.search(r"niri\s+(\S+)", run("niri", "--version"), re.I)
+        return f"Niri {m.group(1)}" if m else "Niri"
+    if shutil.which("mmsg") or shutil.which("mango"):
+        ver = run("mango", "-v")
+        m = re.search(r"(\d+\.\d+[\w.-]*)", ver)
+        return f"MangoWC {m.group(1)}" if m else "MangoWC"
+    return os.environ.get("XDG_CURRENT_DESKTOP", "")
 
 
 def quickshell_version():
@@ -187,7 +197,7 @@ def main():
         login = os.environ.get("USER", "")
     kernel = platform.release()
     bits = "64-bit" if platform.architecture()[0] == "64bit" else platform.architecture()[0]
-    hypr = hyprland_version()
+    comp = compositor_info()
     qs = quickshell_version()
     qt = qt_version()
 
@@ -195,7 +205,7 @@ def main():
         ["Profile", profile()],
         ["Kernel Version", f"{kernel} ({bits})" if kernel else ""],
         ["Init System", init_system()],
-        ["Compositor", f"Hyprland {hypr}" if hypr else ""],
+        ["Compositor", comp],
         ["Desktop Shell", f"Quickshell {qs}" if qs else ""],
         ["Qt Version", qt],
         ["Graphics Platform", "Wayland" if os.environ.get("WAYLAND_DISPLAY") else "X11"],

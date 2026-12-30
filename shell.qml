@@ -130,15 +130,7 @@ PanelWindow {
     }
 
     function applySavedCompositorSettings() {
-        if (Compositor.isHyprland) {
-            const lua = "hl.config({ decoration = { blur = { enabled = " + Config.blurEnabled
-                + ", size = " + Config.blurSize
-                + ", passes = " + Config.blurPasses
-                + ", vibrancy = " + Config.blurVibrancy
-                + " } } }); hl.layer_rule({ match = { namespace = \"quickshell-lite\" }, blur = "
-                + Config.barBlur + ", ignore_alpha = 0.1 })"
-            Quickshell.execDetached(["hyprctl", "eval", lua])
-        }
+        Compositor.applyBlur(Config.blurEnabled, Config.blurSize, Config.blurPasses, Config.blurVibrancy, Config.barBlur)
         if (Config.cursorTheme) Compositor.setCursor(Config.cursorTheme, Config.cursorSize)
         if (Config.dpi !== 96) Compositor.setDpi(Config.dpi)
     }

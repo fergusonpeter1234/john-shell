@@ -98,7 +98,10 @@ def apply_compositor_colors(palette: dict) -> None:
         subprocess.run(["hyprctl", "eval", lua], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # Niri color include file (~/.config/niri/quickshell-lite-colors.kdl)
+    in_niri = bool(subprocess.run(["sh", "-c", "[ -n \"${NIRI_SOCKET:-}\" ]"]).returncode == 0)
     niri_dir = pathlib.Path.home() / ".config" / "niri"
+    if in_niri:
+        niri_dir.mkdir(parents=True, exist_ok=True)
     if niri_dir.is_dir():
         (niri_dir / "quickshell-lite-colors.kdl").write_text(
             f'layout {{\n'
@@ -113,8 +116,12 @@ def apply_compositor_colors(palette: dict) -> None:
             f'}}\n'
         )
 
-    # MangoWC color include file (~/.config/mango/quickshell-lite-colors.conf)
+    # MangoWC color include file (~/.config/mango/quickshell-lite-colors.conf) + live reload
+    in_hypr = bool(subprocess.run(["sh", "-c", "[ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]"]).returncode == 0)
+    in_mango = not in_hypr and not in_niri and bool(subprocess.run(["sh", "-c", "command -v mmsg >/dev/null 2>&1"]).returncode == 0)
     mango_dir = pathlib.Path.home() / ".config" / "mango"
+    if in_mango:
+        mango_dir.mkdir(parents=True, exist_ok=True)
     if mango_dir.is_dir():
         acc_hex = palette["accent"].lstrip("#")
         bg_hex = palette["bg"].lstrip("#")
@@ -122,6 +129,8 @@ def apply_compositor_colors(palette: dict) -> None:
             f"focuscolor=0x{acc_hex}ff\n"
             f"bordercolor=0x{bg_hex}ff\n"
         )
+        if in_mango:
+            subprocess.run(["mmsg", "-d", "reload_config"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def sample_pixels(path: pathlib.Path):

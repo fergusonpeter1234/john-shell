@@ -102,7 +102,7 @@ esac
 EOF
 chmod +x "$SWITCH_BIN"
 
-echo "==> Checking Hyprland blur layer rules..."
+echo "==> Configuring compositor hooks (Hyprland / Niri / MangoWC)..."
 if [[ -f "$HYPR_LUA" ]]; then
     if ! grep -q 'namespace = "quickshell-lite"' "$HYPR_LUA"; then
         cat >> "$HYPR_LUA" <<'EOF'
@@ -113,19 +113,33 @@ hl.layer_rule({ match = { namespace = "quickshell-lite-setup" }, blur = true, ig
 EOF
         echo "    Added blur layer rules to $HYPR_LUA."
     else
-        echo "    Blur layer rules already present in $HYPR_LUA."
+        echo "    Hyprland blur layer rules already present in $HYPR_LUA."
     fi
-else
-    echo "    Note: $HYPR_LUA not found. Add these layer rules manually if using Hyprland Lua config:"
-    echo '      hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 })'
-    echo '      hl.layer_rule({ match = { namespace = "quickshell-lite-settings" }, blur = true, ignore_alpha = 0.08 })'
+fi
+
+NIRI_KDL="$HOME/.config/niri/config.kdl"
+if [[ -f "$NIRI_KDL" ]]; then
+    touch "$HOME/.config/niri/quickshell-lite-colors.kdl" "$HOME/.config/niri/quickshell-lite-settings.kdl"
+    grep -q 'quickshell-lite-colors.kdl' "$NIRI_KDL" || printf '\ninclude "quickshell-lite-colors.kdl"\n' >> "$NIRI_KDL"
+    grep -q 'quickshell-lite-settings.kdl' "$NIRI_KDL" || printf 'include "quickshell-lite-settings.kdl"\n' >> "$NIRI_KDL"
+    echo "    Configured Niri includes in $NIRI_KDL."
+fi
+
+MANGO_CONF="$HOME/.config/mango/config.conf"
+if [[ -f "$MANGO_CONF" ]]; then
+    touch "$HOME/.config/mango/quickshell-lite-colors.conf" "$HOME/.config/mango/quickshell-lite-settings.conf"
+    grep -q 'quickshell-lite-colors.conf' "$MANGO_CONF" || printf '\nsource=~/.config/mango/quickshell-lite-colors.conf\n' >> "$MANGO_CONF"
+    grep -q 'quickshell-lite-settings.conf' "$MANGO_CONF" || printf 'source=~/.config/mango/quickshell-lite-settings.conf\n' >> "$MANGO_CONF"
+    echo "    Configured MangoWC sources in $MANGO_CONF."
 fi
 
 echo "==> Optional: JetBrainsMono Nerd Font recommended for icons."
 echo "==> Done!"
 
-if [[ "$LAUNCH" -eq 1 && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-    echo "==> Applying blur rules live and launching quickshell-lite..."
-    hyprctl eval 'hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 }); hl.layer_rule({ match = { namespace = "quickshell-lite-settings" }, blur = true, ignore_alpha = 0.08 })' >/dev/null 2>&1 || true
+if [[ "$LAUNCH" -eq 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
+    echo "==> Launching quickshell-lite..."
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        hyprctl eval 'hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 }); hl.layer_rule({ match = { namespace = "quickshell-lite-setup" }, blur = true, ignore_alpha = 0.1 })' >/dev/null 2>&1 || true
+    fi
     "$SWITCH_BIN" start
 fi

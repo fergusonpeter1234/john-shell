@@ -73,21 +73,23 @@ Scope {
             Config.preview("scaleOffset", 1.0)
             Config.preview("widgetSpacing", 12)
             Config.preview("iconGap", 6)
-            Config.preview("barOpacity", 0.24)
+            Config.preview("barOpacity", 0.34)
             Config.preview("blurEnabled", true)
-            Config.preview("blurSize", 6)
-            Config.preview("blurPasses", 3)
-            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { enabled = true, size = 6, passes = 3 } } })"])
+            Config.preview("blurSize", 8)
+            Config.preview("blurPasses", 4)
+            Config.preview("blurVibrancy", 0.98)
+            Compositor.applyBlur(true, 8, 4, 0.98, true)
         } else {
             Config.preview("showBattery", false)
             Config.preview("scaleOffset", 1.05)
             Config.preview("widgetSpacing", 16)
             Config.preview("iconGap", 8)
-            Config.preview("barOpacity", 0.32)
+            Config.preview("barOpacity", 0.34)
             Config.preview("blurEnabled", true)
             Config.preview("blurSize", 8)
             Config.preview("blurPasses", 4)
-            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { enabled = true, size = 8, passes = 4 } } })"])
+            Config.preview("blurVibrancy", 0.98)
+            Compositor.applyBlur(true, 8, 4, 0.98, true)
         }
     }
 
@@ -738,7 +740,7 @@ Scope {
                                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         wiz.selectedLayout = modelData
-                                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = \"" + modelData + "\" } })"])
+                                                        Compositor.setLayout(modelData)
                                                     }
                                                 }
                                             }
@@ -755,14 +757,14 @@ Scope {
                                         onToggled: {
                                             const next = !Config.blurEnabled
                                             Config.preview("blurEnabled", next)
-                                            Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { enabled = " + next + " } } })"])
+                                            Compositor.applyBlur(next, undefined, undefined, undefined, undefined)
                                         }
                                     }
                                 }
                             }
-                            Rise { order: 3; WizSlider { label: "Blur Size"; value: Config.blurSize; minVal: 1; maxVal: 20; readout: String(Config.blurSize); onMoved: v => { const n = Math.round(v); Config.preview("blurSize", n); Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { size = " + n + " } } })"]) } } }
-                            Rise { order: 4; WizSlider { label: "Blur Passes"; value: Config.blurPasses; minVal: 1; maxVal: 6; readout: String(Config.blurPasses); onMoved: v => { const n = Math.round(v); Config.preview("blurPasses", n); Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { passes = " + n + " } } })"]) } } }
-                            Rise { order: 5; WizSlider { label: "Vibrancy"; value: Config.blurVibrancy; minVal: 0; maxVal: 1; readout: Math.round(Config.blurVibrancy * 100) + "%"; onMoved: v => { const n = Math.round(v * 100) / 100; Config.preview("blurVibrancy", n); Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { vibrancy = " + n + " } } })"]) } } }
+                            Rise { order: 3; WizSlider { label: "Blur Size"; value: Config.blurSize; minVal: 1; maxVal: 20; readout: String(Config.blurSize); onMoved: v => { const n = Math.round(v); Config.preview("blurSize", n); Compositor.applyBlur(undefined, n, undefined, undefined, undefined) } } }
+                            Rise { order: 4; WizSlider { label: "Blur Passes"; value: Config.blurPasses; minVal: 1; maxVal: 6; readout: String(Config.blurPasses); onMoved: v => { const n = Math.round(v); Config.preview("blurPasses", n); Compositor.applyBlur(undefined, undefined, n, undefined, undefined) } } }
+                            Rise { order: 5; WizSlider { label: "Vibrancy"; value: Config.blurVibrancy; minVal: 0; maxVal: 1; readout: Math.round(Config.blurVibrancy * 100) + "%"; onMoved: v => { const n = Math.round(v * 100) / 100; Config.preview("blurVibrancy", n); Compositor.applyBlur(undefined, undefined, undefined, n, undefined) } } }
                         }
 
                         // ── STEP 4: Review ──

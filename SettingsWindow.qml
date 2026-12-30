@@ -185,15 +185,29 @@ FloatingWindow {
             ? ["hyprctl", "monitors", "-j"]
             : Compositor.isNiri
               ? ["niri", "msg", "-j", "outputs"]
-              : ["sh", "-c", "echo '[]'"]
+              : ["sh", "-c", "command -v wlr-randr >/dev/null && wlr-randr --json 2>/dev/null || echo '[]'"]
         property string buf: ""
         stdout: SplitParser { splitMarker: ""; onRead: d => scanMonitors.buf += d }
         onStarted: buf = ""
         onExited: {
             try {
                 const parsed = JSON.parse(buf || "[]")
-                if (Array.isArray(parsed)) win.monitors = parsed
-                else if (parsed && typeof parsed === "object") {
+                if (Array.isArray(parsed)) {
+                    win.monitors = parsed.map(m => {
+                        if (m.modes && Array.isArray(m.modes)) {
+                            const cur = m.modes.find(x => x.current) || m.modes[0] || {}
+                            return {
+                                name: m.name || "output",
+                                description: m.description || m.name || "output",
+                                width: cur.width || 1920,
+                                height: cur.height || 1080,
+                                refreshRate: cur.refresh || 60,
+                                scale: m.scale || 1.0
+                            }
+                        }
+                        return m
+                    })
+                } else if (parsed && typeof parsed === "object") {
                     win.monitors = Object.keys(parsed).map(k => ({
                         name: k,
                         description: parsed[k].make ? (parsed[k].make + " " + (parsed[k].model || "")) : k,
@@ -764,7 +778,7 @@ FloatingWindow {
                                     onToggled: {
                                         const next = !Config.barBlur
                                         Config.preview("barBlur", next)
-                                        Quickshell.execDetached(["hyprctl", "eval", "hl.layer_rule({ match = { namespace = \"quickshell-lite\" }, blur = " + next + ", ignore_alpha = 0.1 })"])
+                                        Compositor.applyBlur(undefined, undefined, undefined, undefined, next)
                                     }
                                 }
                             }
@@ -941,14 +955,14 @@ FloatingWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
                                     Text { text: "Blur behind windows"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
-                                    Text { text: "Hyprland frosted glass blur"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                    Text { text: "Compositor frosted glass blur"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.blurEnabled
                                     onToggled: {
                                         const next = !Config.blurEnabled
                                         Config.preview("blurEnabled", next)
-                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { enabled = " + next + " } } })"])
+                                        Compositor.applyBlur(next, undefined, undefined, undefined, undefined)
                                     }
                                 }
                             }
@@ -962,7 +976,7 @@ FloatingWindow {
                                 onMoved: v => {
                                     const n = Math.round(v)
                                     Config.preview("blurSize", n)
-                                    Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { size = " + n + " } } })"])
+                                    Compositor.applyBlur(undefined, n, undefined, undefined, undefined)
                                 }
                             }
                             SliderCard {
@@ -975,7 +989,7 @@ FloatingWindow {
                                 onMoved: v => {
                                     const n = Math.round(v)
                                     Config.preview("blurPasses", n)
-                                    Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { passes = " + n + " } } })"])
+                                    Compositor.applyBlur(undefined, undefined, n, undefined, undefined)
                                 }
                             }
                             SliderCard {
@@ -988,7 +1002,7 @@ FloatingWindow {
                                 onMoved: v => {
                                     const n = Math.round(v * 100) / 100
                                     Config.preview("blurVibrancy", n)
-                                    Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { vibrancy = " + n + " } } })"])
+                                    Compositor.applyBlur(undefined, undefined, undefined, n, undefined)
                                 }
                             }
                             SliderCard {
@@ -1074,7 +1088,7 @@ FloatingWindow {
                                     value: win.currentLayout
                                     onPicked: v => {
                                         win.currentLayout = v
-                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = \"" + v + "\" } })"])
+                                        Compositor.setLayout(v)
                                     }
                                 }
                             }
@@ -1088,7 +1102,7 @@ FloatingWindow {
                                     value: win.followMouse
                                     onPicked: v => {
                                         win.followMouse = v
-                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ input = { follow_mouse = " + v + " } })"])
+                                        Compositor.setFollowMouse(v)
                                     }
                                 }
                             }
@@ -1132,7 +1146,7 @@ FloatingWindow {
                                         options: [{ value: 1.0, label: "100%" }, { value: 1.25, label: "125%" }, { value: 1.5, label: "150%" }]
                                         value: Math.round((modelData.scale || 1.0) * 100) / 100
                                         onPicked: s => {
-                                            Quickshell.execDetached(["hyprctl", "eval", "hl.monitor({ output = \"" + modelData.name + "\", scale = " + s + " })"])
+                                            Compositor.setMonitorScale(modelData.name, s)
                                             scanMonitors.running = true
                                         }
                                     }
