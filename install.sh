@@ -21,26 +21,28 @@ for arg in "$@"; do
     esac
 done
 
-echo "==> Checking required packages..."
-MISSING=()
-command -v qs >/dev/null 2>&1 || MISSING+=("quickshell")
-command -v ffmpeg >/dev/null 2>&1 || MISSING+=("ffmpeg")
-command -v python3 >/dev/null 2>&1 || MISSING+=("python")
-command -v nmcli >/dev/null 2>&1 || MISSING+=("networkmanager")
-[[ -d /usr/lib/qt6/qml/QtMultimedia ]] || MISSING+=("qt6-multimedia")
-[[ -d /usr/lib/qt6/qml/QtQuick/Dialogs ]] || MISSING+=("qt6-declarative")
+echo "==> Checking base dependencies..."
+MISSING_BASE=()
+command -v qs >/dev/null 2>&1 || MISSING_BASE+=("quickshell")
+command -v python3 >/dev/null 2>&1 || MISSING_BASE+=("python3")
 
-if (( ${#MISSING[@]} > 0 )); then
-    if command -v pacman >/dev/null 2>&1; then
-        echo "Installing missing Arch packages: ${MISSING[*]}"
-        sudo pacman -S --needed "${MISSING[@]}"
-    else
-        echo "Missing dependencies: ${MISSING[*]}" >&2
-        echo "Install them with your distro's package manager and re-run." >&2
-        exit 1
-    fi
+if (( ${#MISSING_BASE[@]} > 0 )); then
+    echo "Missing required base dependencies: ${MISSING_BASE[*]}" >&2
+    echo "Please install them using your distro's package manager (plus qt6-declarative and a Nerd Font), then re-run." >&2
+    exit 1
 else
-    echo "    All required dependencies found."
+    echo "    Base dependencies found (quickshell, python3)."
+fi
+
+OPT_MISSING=()
+command -v mpvpaper >/dev/null 2>&1 || OPT_MISSING+=("mpvpaper")
+command -v ffmpeg >/dev/null 2>&1 || OPT_MISSING+=("ffmpeg")
+command -v nmcli >/dev/null 2>&1 || OPT_MISSING+=("networkmanager/nmcli")
+command -v cava >/dev/null 2>&1 || OPT_MISSING+=("cava")
+command -v fuzzel >/dev/null 2>&1 || OPT_MISSING+=("fuzzel")
+command -v wl-copy >/dev/null 2>&1 || OPT_MISSING+=("wl-clipboard")
+if (( ${#OPT_MISSING[@]} > 0 )); then
+    echo "    Optional packages not installed (those features will grey out automatically): ${OPT_MISSING[*]}"
 fi
 
 if [[ "$REPO_DIR" != "$TARGET_DIR" ]]; then
