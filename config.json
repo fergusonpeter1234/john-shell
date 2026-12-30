@@ -7,10 +7,10 @@
   "widgetSpacing": 12,
   "iconGap": 6,
   "blurEnabled": true,
-  "blurSize": 6,
-  "blurPasses": 2,
+  "blurSize": 8,
+  "blurPasses": 4,
   "workspaceStyle": "active-icon",
-  "blurVibrancy": 0.17,
+  "blurVibrancy": 0.98,
   "barRadius": 16,
   "cursorSize": 31,
   "dpi": 92
