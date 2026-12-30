@@ -126,6 +126,35 @@ if [[ -f "$NIRI_KDL" ]]; then
 fi
 
 MANGO_CONF="$HOME/.config/mango/config.conf"
+if command -v mango >/dev/null 2>&1 || [[ -d "$HOME/.config/mango" ]]; then
+    MANGO_MISSING=()
+    command -v mmsg >/dev/null 2>&1 || MANGO_MISSING+=("mmsg")
+    command -v wlr-randr >/dev/null 2>&1 || MANGO_MISSING+=("wlr-randr")
+    if (( ${#MANGO_MISSING[@]} > 0 )); then
+        echo "==> MangoWC detected. Missing optional tools for live workspaces/blur/scaling: ${MANGO_MISSING[*]}"
+        read -rp "    Install ${MANGO_MISSING[*]} now? [Y/n] " MANGO_ANS || MANGO_ANS="n"
+        if [[ -z "$MANGO_ANS" || "$MANGO_ANS" =~ ^[Yy]$ ]]; then
+            for pkg in "${MANGO_MISSING[@]}"; do
+                if [[ "$pkg" == "wlr-randr" ]]; then
+                    if command -v pacman >/dev/null 2>&1; then
+                        sudo pacman -S --needed wlr-randr || true
+                    else
+                        echo "    Please install wlr-randr with your distro's package manager."
+                    fi
+                elif [[ "$pkg" == "mmsg" ]]; then
+                    if command -v yay >/dev/null 2>&1; then
+                        yay -S --needed mangowc-git || true
+                    elif command -v paru >/dev/null 2>&1; then
+                        paru -S --needed mangowc-git || true
+                    else
+                        echo "    Install mmsg (bundled with MangoWC) from your AUR helper or MangoWC build."
+                    fi
+                fi
+            done
+        fi
+    fi
+fi
+
 if [[ -f "$MANGO_CONF" ]]; then
     touch "$HOME/.config/mango/quickshell-lite-colors.conf" "$HOME/.config/mango/quickshell-lite-settings.conf"
     grep -q 'quickshell-lite-colors.conf' "$MANGO_CONF" || printf '\nsource=~/.config/mango/quickshell-lite-colors.conf\n' >> "$MANGO_CONF"
