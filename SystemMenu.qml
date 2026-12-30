@@ -57,6 +57,7 @@ Item {
 
     function open(x) {
         const fresh = !opened || openness.value < 0.3
+        Deps.refresh()
         anchorX = x
         expanded = false
         armed = ""

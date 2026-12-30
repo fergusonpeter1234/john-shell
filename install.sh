@@ -135,6 +135,7 @@ if [[ -f "$MANGO_CONF" ]]; then
     touch "$HOME/.config/mango/quickshell-lite-colors.conf" "$HOME/.config/mango/quickshell-lite-settings.conf"
     grep -q 'quickshell-lite-colors.conf' "$MANGO_CONF" || printf '\nsource=~/.config/mango/quickshell-lite-colors.conf\n' >> "$MANGO_CONF"
     grep -q 'quickshell-lite-settings.conf' "$MANGO_CONF" || printf 'source=~/.config/mango/quickshell-lite-settings.conf\n' >> "$MANGO_CONF"
+    command -v mmsg >/dev/null 2>&1 && mmsg -d reload_config >/dev/null 2>&1 || true
     echo "    Configured MangoWC sources in $MANGO_CONF."
 fi
 

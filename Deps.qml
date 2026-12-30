@@ -46,7 +46,8 @@ QtObject {
         running: true
         command: [
             "sh", "-c",
-            "for b in nmcli mullvad cava fuzzel ffmpeg hyprsunset wlsunset gammastep wlr-randr mmsg gsettings notify-send wl-copy mpvpaper awww swaybg; do " +
+            "export PATH=\"$HOME/.local/bin:/usr/local/bin:$PATH\"; " +
+            "for b in nmcli mullvad cava fuzzel ffmpeg hyprsunset wlsunset gammastep wlr-randr mmsg gsettings notify-send wl-copy mpvpaper awww swww swaybg; do " +
             "  command -v \"$b\" >/dev/null 2>&1 && printf '%s=1\\n' \"$b\" || printf '%s=0\\n' \"$b\"; " +
             "done; " +
             "qtm=0; for d in /usr/lib/qt6/qml /usr/lib64/qt6/qml /usr/lib/*/qt6/qml; do [ -d \"$d/QtMultimedia\" ] && qtm=1; done; " +
@@ -76,7 +77,7 @@ QtObject {
             if ("notify-send" in map) root.hasNotifySend = map["notify-send"]
             if ("wl-copy" in map) root.hasWlCopy = map["wl-copy"]
             if ("mpvpaper" in map) root.hasMpvpaper = map["mpvpaper"]
-            if ("awww" in map) root.hasAwww = map["awww"]
+            if ("awww" in map || "swww" in map) root.hasAwww = Boolean(map["awww"] || map["swww"])
             if ("swaybg" in map) root.hasSwaybg = map["swaybg"]
             if ("qtmultimedia" in map) root.hasQtMultimedia = map["qtmultimedia"]
             root.ready = true

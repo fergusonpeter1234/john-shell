@@ -16,6 +16,7 @@ Item {
     implicitHeight: Math.min(Math.round(420 * uiScale), col.implicitHeight + Math.round(32 * uiScale))
 
     function reset() {
+        Deps.refresh()
         promptSsid = ""
         promptPassword = ""
         wifi.reset()

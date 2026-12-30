@@ -114,6 +114,7 @@ Scope {
     }
 
     function open() {
+        Deps.refresh()
         machine = hasBattery ? "laptop" : "desktop"
         selectedCompositor = Compositor.name
         stageMode = "welcome"

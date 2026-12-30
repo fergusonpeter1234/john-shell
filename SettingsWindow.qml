@@ -73,6 +73,7 @@ FloatingWindow {
         activeSlider = ""
         opened = true
         contentFlick.contentY = 0
+        Deps.refresh()
         scanWalls.running = true
         scanMonitors.running = true
         scanCursors.running = true

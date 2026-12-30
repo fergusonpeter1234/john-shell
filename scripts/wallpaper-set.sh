@@ -73,14 +73,20 @@ PY
     exit 0
 fi
 
-# 2. awww (images + animated GIFs)
-if [[ "$IS_VIDEO" -eq 0 ]] && command -v awww >/dev/null 2>&1; then
+# 2. awww / swww (images + animated GIFs)
+if [[ "$IS_VIDEO" -eq 0 ]] && (command -v awww >/dev/null 2>&1 || command -v swww >/dev/null 2>&1); then
     stop_others awww
-    if ! pgrep -x awww-daemon >/dev/null 2>&1; then
-        setsid -f awww-daemon </dev/null >/tmp/quickshell-lite-wall.log 2>&1
+    AWWW_BIN="awww"
+    AWWW_DAEMON="awww-daemon"
+    if ! command -v awww >/dev/null 2>&1; then
+        AWWW_BIN="swww"
+        AWWW_DAEMON="swww-daemon"
+    fi
+    if ! pgrep -x "$AWWW_DAEMON" >/dev/null 2>&1; then
+        setsid -f "$AWWW_DAEMON" </dev/null >/tmp/quickshell-lite-wall.log 2>&1
         sleep 0.3
     fi
-    awww img "$WALL" --transition-type fade --transition-duration 0.5 >/dev/null 2>&1 || true
+    "$AWWW_BIN" img "$WALL" --transition-type fade --transition-duration 0.5 >/dev/null 2>&1 || true
     exit 0
 fi
 
