@@ -104,11 +104,10 @@ PanelWindow {
         lastPanel = name
         activePanel = name
         if (fresh) {
-            menuMix.snap(); wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); wallMix.snap(); volMix.snap(); cpuMix.snap()
+            wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); volMix.snap(); cpuMix.snap()
             wSpring.snap(); hSpring.snap()
         }
-        if (name === "menu") menuPanel.reset()
-        else if (name === "wifi") wifiPanel.reset()
+        if (name === "wifi") wifiPanel.reset()
         else if (name === "calendar") calPanel.reset()
         else if (name === "media") mediaPanel.reset()
         else if (name === "media-big") mediaBigPanel.reset()
@@ -133,9 +132,8 @@ PanelWindow {
 
     function setWallpaper(path) {
         Quickshell.execDetached([
-            "sh", "-c",
-            "mkdir -p \"$HOME/.cache/quickshell-lite\" && printf '%s\\n' \"$1\" > \"$HOME/.cache/quickshell-lite/wallpaper\" && qs -p \"$HOME/.config/quickshell-lite/wallpaper.qml\" ipc call wallpaper open \"$1\" >/dev/null 2>&1 || true",
-            "wp", path
+            Quickshell.env("HOME") + "/.config/quickshell-lite/scripts/wallpaper-set.sh",
+            path
         ])
     }
 
@@ -165,7 +163,7 @@ PanelWindow {
         }
     }
 
-    // Lazy-loaded heavy overlay windows (zero idle RAM until opened!)
+    // Lazy-loaded heavy overlay windows (zero idle RAM until opened, unloaded when closed!)
     LazyLoader {
         id: settingsLoader
         SettingsWindow {
@@ -176,6 +174,7 @@ PanelWindow {
             onOpenSetupWizard: bar.openSetup()
             onVolumeChangedByUser: val => bar.setVolume(val)
             onMuteToggled: bar.toggleMute()
+            onDismissed: Qt.callLater(() => settingsLoader.active = false)
         }
     }
 
@@ -185,12 +184,31 @@ PanelWindow {
             wifi: wifiState
             hasBattery: stats.hasBattery
             onWallpaperPicked: path => bar.setWallpaper(path)
+            onFinished: Qt.callLater(() => setupLoader.active = false)
         }
     }
 
     LazyLoader {
         id: sysInfoLoader
-        SystemInfoWindow {}
+        SystemInfoWindow {
+            onOpenedChanged: if (!opened) Qt.callLater(() => sysInfoLoader.active = false)
+        }
+    }
+
+    // Transparent desktop background click-catcher (right-click wallpaper -> Themes)
+    PanelWindow {
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Background
+        WlrLayershell.namespace: "quickshell-lite-bg-click"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        color: "transparent"
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: bar.openSettings(1)
+        }
     }
 
     Timer {
@@ -205,12 +223,10 @@ PanelWindow {
     Spring { id: morphSpring; target: bar.panelOpen ? 1 : 0; omega: 18; zeta: 0.78 }
     readonly property real morph: Math.max(0, morphSpring.value)
     readonly property real maxPanelHeight: Math.max(
-        menuPanel.implicitHeight,
         wifiPanel.implicitHeight,
         calPanel.implicitHeight,
         mediaPanel.implicitHeight,
         mediaBigPanel.implicitHeight,
-        wallPanel.implicitHeight,
         volumePanel.implicitHeight,
         cpuPanel.implicitHeight,
         sysMenu.maxHeight
@@ -222,10 +238,9 @@ PanelWindow {
               : bar.lastPanel === "calendar" ? calPanel.implicitWidth
               : bar.lastPanel === "media" ? mediaPanel.implicitWidth
               : bar.lastPanel === "media-big" ? mediaBigPanel.implicitWidth
-              : bar.lastPanel === "wallpapers" ? wallPanel.implicitWidth
               : bar.lastPanel === "volume" ? volumePanel.implicitWidth
               : bar.lastPanel === "cpu" ? cpuPanel.implicitWidth
-              : menuPanel.implicitWidth
+              : calPanel.implicitWidth
     }
     Spring {
         id: hSpring; omega: 20; zeta: 0.88
@@ -233,10 +248,9 @@ PanelWindow {
               : bar.lastPanel === "calendar" ? calPanel.implicitHeight
               : bar.lastPanel === "media" ? mediaPanel.implicitHeight
               : bar.lastPanel === "media-big" ? mediaBigPanel.implicitHeight
-              : bar.lastPanel === "wallpapers" ? wallPanel.implicitHeight
               : bar.lastPanel === "volume" ? volumePanel.implicitHeight
               : bar.lastPanel === "cpu" ? cpuPanel.implicitHeight
-              : menuPanel.implicitHeight
+              : calPanel.implicitHeight
     }
 
     anchors { top: true; left: true; right: true }
@@ -290,27 +304,12 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent; enabled: bar.panelOpen }
 
-        Spring { id: menuMix; target: bar.lastPanel === "menu" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: wifiMix; target: bar.lastPanel === "wifi" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: calMix; target: bar.lastPanel === "calendar" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: mediaMix; target: bar.lastPanel === "media" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: mediaBigMix; target: bar.lastPanel === "media-big" ? 1 : 0; omega: 22; zeta: 1 }
-        Spring { id: wallMix; target: bar.lastPanel === "wallpapers" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: volMix; target: bar.lastPanel === "volume" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: cpuMix; target: bar.lastPanel === "cpu" ? 1 : 0; omega: 22; zeta: 1 }
-
-        LauncherPanel {
-            id: menuPanel
-            anchors.horizontalCenter: parent.horizontalCenter
-            uiScale: bar.panelScale
-            scale: 0.92 + 0.08 * bar.morph
-            opacity: shape.contentShown * menuMix.value
-            visible: bar.morph > 0.01 && menuMix.value > 0.01
-            enabled: bar.activePanel === "menu"
-            onOpenWallpapers: bar.togglePanel("wallpapers")
-            onOpenSettings: bar.togglePanel("settings")
-            onDismissed: bar.activePanel = ""
-        }
 
         WifiPanel {
             id: wifiPanel
@@ -369,18 +368,6 @@ PanelWindow {
             onCollapseRequested: bar.togglePanel("media")
             onVolumeChangedByUser: val => bar.setVolume(val)
             onMuteToggled: bar.toggleMute()
-            onDismissed: bar.activePanel = ""
-        }
-
-        WallpaperPanel {
-            id: wallPanel
-            anchors.horizontalCenter: parent.horizontalCenter
-            scale: (0.92 + 0.08 * bar.morph) * bar.panelScale
-            transformOrigin: Item.Top
-            opacity: shape.contentShown * wallMix.value
-            visible: bar.morph > 0.01 && wallMix.value > 0.01
-            enabled: bar.activePanel === "wallpapers"
-            onWallpaperPicked: path => bar.setWallpaper(path)
             onDismissed: bar.activePanel = ""
         }
 

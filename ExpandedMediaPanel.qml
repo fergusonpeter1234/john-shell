@@ -127,7 +127,7 @@ Item {
             cache: true
             opacity: source != "" && status === Image.Ready ? (0.18 + 0.08 * root.bass) : 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            layer.enabled: true
+            layer.enabled: root.visible
             layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 56; saturation: 0.35 }
         }
 
@@ -242,7 +242,7 @@ Item {
                     radius: width / 2
                     color: root.accent
                     opacity: root.isPlaying ? (0.38 + 0.4 * root.bass) : 0.16
-                    layer.enabled: true
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 42; autoPaddingEnabled: true }
                 }
 
@@ -510,7 +510,7 @@ Item {
                     color: "#ffffff"
                     scale: seekMouse.pressed ? 1.25 : 1.0
                     Behavior on scale { NumberAnimation { duration: 100 } }
-                    layer.enabled: true
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect { shadowEnabled: true; shadowColor: root.accent; shadowBlur: 0.9; shadowOpacity: 0.85; shadowHorizontalOffset: 0; shadowVerticalOffset: 0 }
                 }
 

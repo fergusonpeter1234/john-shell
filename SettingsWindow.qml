@@ -172,7 +172,7 @@ FloatingWindow {
             "dest=\"$HOME/Pictures/Wallpapers/$(basename \"$src\")\"; " +
             "[ \"$src\" = \"$dest\" ] || cp -f \"$src\" \"$dest\"; " +
             "printf '%s\\n' \"$dest\" > \"$HOME/.cache/quickshell-lite/wallpaper\"; " +
-            "qs -p \"$HOME/.config/quickshell-lite/wallpaper.qml\" ipc call wallpaper open \"$dest\" >/dev/null 2>&1 || true; " +
+            "\"$HOME/.config/quickshell-lite/scripts/wallpaper-set.sh\" \"$dest\" >/dev/null 2>&1 || true; " +
             "python3 \"$HOME/.config/quickshell-lite/scripts/palette.py\" \"$dest\" >/dev/null 2>&1",
             "addwp", clean
         ]

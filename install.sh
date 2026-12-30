@@ -55,7 +55,7 @@ else
     echo "==> Already located at $TARGET_DIR."
 fi
 
-chmod +x "$TARGET_DIR/scripts/palette.py" "$TARGET_DIR/install.sh"
+chmod +x "$TARGET_DIR/scripts/palette.py" "$TARGET_DIR/scripts/wallpaper-set.sh" "$TARGET_DIR/install.sh"
 
 echo "==> Installing switch-shell helper to $SWITCH_BIN..."
 mkdir -p "$BIN_DIR"
@@ -83,13 +83,14 @@ current_shell() {
 stop_lite() {
     pkill -f "qs.*quickshell-lite/[s]hell\.qml" 2>/dev/null || true
     pkill -f "qs.*quickshell-lite/[w]allpaper\.qml" 2>/dev/null || true
+    pkill -f "mpvpaper.*quickshell-lite-mpv\.sock" 2>/dev/null || true
 }
 
 start_lite() {
     stop_lite
     echo "lite" > "$STATE_FILE"
     setsid -f env "$MALLOC_TUNE" qs -p "$QS_LITE" </dev/null >/tmp/quickshell-lite.log 2>&1
-    setsid -f env "$MALLOC_TUNE" qs -n -d -p "$QS_LITE_WALL" </dev/null >/tmp/quickshell-lite-wall.log 2>&1
+    "$HOME/.config/quickshell-lite/scripts/wallpaper-set.sh"
     echo "Started quickshell-lite (logs: /tmp/quickshell-lite.log)."
 }
 
