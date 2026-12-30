@@ -13,7 +13,9 @@ Scope {
     onPlayingPlayerChanged: if (playingPlayer) lastPlayer = playingPlayer
 
     readonly property var player: playingPlayer
-        ?? (Mpris.players.values.includes(lastPlayer) ? lastPlayer : Mpris.players.values[0])
+        ?? (Mpris.players.values.includes(lastPlayer) ? lastPlayer : null)
+        ?? Mpris.players.values.find(p => p.trackArtUrl && p.trackArtUrl !== "")
+        ?? Mpris.players.values[0]
         ?? null
 
     readonly property bool active: player !== null && title !== ""
