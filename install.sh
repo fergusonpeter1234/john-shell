@@ -110,6 +110,7 @@ if [[ -f "$HYPR_LUA" ]]; then
 -- Frosted glass blur for quickshell-lite
 hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 })
 hl.layer_rule({ match = { namespace = "quickshell-lite-settings" }, blur = true, ignore_alpha = 0.08 })
+hl.layer_rule({ match = { namespace = "quickshell-lite-setup" }, blur = true, ignore_alpha = 0.08 })
 EOF
         echo "    Added blur layer rules to $HYPR_LUA."
     else

@@ -1,13 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Full-size centered floating frosted-glass Settings window modeled after gentoolarp-shell's
-// Settings screenshots: sidebar tabs, card rows, pill toggles, thumbnail theme grid,
-// live bar preview on slider drag, Save / Cancel / Reset.
+// Full-size centered floating frosted-glass Settings window replicating gentoolarp-shell's
+// exact glassThin gradient, MultiEffect accent glow, sidebar pill tabs, card rows,
+// thumbnail theme grid, Windows tiling tab, and live bar preview on slider drag.
 PanelWindow {
     id: win
 
@@ -15,18 +16,36 @@ PanelWindow {
     property int volume: 0
     property bool muted: false
     property bool opened: false
-    property int tab: 0                 // 0: Bar, 1: Themes, 2: Appearance, 3: Display, 4: System
+    property int tab: 0                 // 0: Bar, 1: Themes, 2: Appearance, 3: Windows, 4: Display, 5: System
     property string activeSlider: ""
     readonly property bool previewing: activeSlider !== ""
 
     property var wallpapers: []
     property string currentWall: ""
     property var monitors: []
+    property string wallStatus: ""
+    property string currentLayout: "scrolling"
+    property int followMouse: 1
 
     signal wallpaperPicked(string path)
+    signal openSetupWizard()
     signal volumeChangedByUser(real value)
     signal muteToggled()
     signal dismissed()
+
+    // ── Exact SettingsUi.qml glass & glow color recipe ──
+    readonly property color baseCol: Qt.color(Theme.colors.barGlass ?? Theme.colors.accent ?? "#61619f")
+    readonly property color uiAccent: Qt.hsla(baseCol.hslHue, Math.max(baseCol.hslSaturation, 0.45), Math.max(baseCol.hslLightness, 0.62), 1)
+    readonly property color uiAccentDeep: Qt.hsla(uiAccent.hslHue, uiAccent.hslSaturation, uiAccent.hslLightness * 0.72, 1)
+    readonly property color uiText: Qt.color(Theme.colors.fg ?? "#ffffff")
+    readonly property color uiTextDim: alpha(uiText, 0.62)
+    readonly property color uiBgTint: Qt.color(Theme.colors.bg ?? "#101010")
+    readonly property color uiGlass: alpha(Qt.darker(uiBgTint, 2.2), 0.46)
+    readonly property color uiGlassThin: alpha(Qt.darker(uiBgTint, 2.2), 0.30)
+    readonly property color uiPanel: alpha(Qt.darker(uiBgTint, 2.5), 0.30)
+
+    function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t) }
 
     function open(initialTab) {
         if (initialTab !== undefined) tab = initialTab
@@ -59,12 +78,11 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    // Explicit Wayland blur region matching gentoolarp-shell's floating Settings window
-    Region { id: winBlurReg; item: card }
-    BackgroundEffect.blurRegion: (opened && Config.blurEnabled) ? winBlurReg : null
-
-    property bool showAddBox: false
-    property string addPathText: ""
+    // Native Hyprland layer_rule blurs quickshell-lite-settings wherever alpha > 0.08
+    MouseArea {
+        anchors.fill: parent
+        onPressed: win.cancelAndClose()
+    }
 
     FileDialog {
         id: wallFileDialog
@@ -79,12 +97,6 @@ PanelWindow {
             const p = selectedFile.toString().replace(/^file:\/\//, "")
             if (p) win.addCustomWallpaper(decodeURIComponent(p))
         }
-    }
-
-    // Click outside card to cancel & close
-    MouseArea {
-        anchors.fill: parent
-        onPressed: win.cancelAndClose()
     }
 
     Process {
@@ -114,14 +126,11 @@ PanelWindow {
             for (const line of lines) {
                 const parts = line.split("|")
                 if (parts.length < 3) continue
-                const p = parts[0]
-                const thumb = parts[1]
-                const isVid = parts[2] === "1"
                 list.push({
-                    path: p,
-                    thumb: thumb,
-                    name: p.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
-                    video: isVid
+                    path: parts[0],
+                    thumb: parts[1],
+                    name: parts[0].split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+                    video: parts[2] === "1"
                 })
             }
             win.wallpapers = list
@@ -132,12 +141,10 @@ PanelWindow {
         id: addWallProc
         onExited: code => {
             if (code === 0) {
-                win.showAddBox = false
-                win.addPathText = ""
                 scanWalls.running = true
                 win.wallStatus = "Added & applied!"
             } else {
-                win.wallStatus = "Could not add that file path"
+                win.wallStatus = "Could not add that file"
             }
         }
     }
@@ -173,9 +180,8 @@ PanelWindow {
 
     Process {
         id: applyWallProc
-        onExited: code => { if (code === 0) wallStatus = "Theme matched!" }
+        onExited: code => { if (code === 0) win.wallStatus = "Theme matched!" }
     }
-    property string wallStatus: ""
 
     FileView {
         path: Quickshell.env("HOME") + "/.cache/quickshell-lite/wallpaper"
@@ -193,17 +199,28 @@ PanelWindow {
         applyWallProc.running = true
     }
 
-    // ── Reusable gentoolarp-shell styled controls ──
+    // ── Exact gentoolarp-shell styled controls ──
+    component SectionHead: Text {
+        font.family: Theme.fontFamily
+        font.pixelSize: 10
+        font.weight: Font.DemiBold
+        font.letterSpacing: 1.1
+        color: win.alpha(win.uiAccent, 0.85)
+        topPadding: 6
+        opacity: win.previewing ? 0.14 : 1.0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+    }
+
     component CardRow: Rectangle {
         default property alias content: rowInner.data
         property bool dimmed: win.previewing
         Layout.fillWidth: true
         implicitHeight: Math.max(54, rowInner.implicitHeight + 24)
-        radius: 12
-        color: Qt.rgba(0, 0, 0, 0.24)
+        radius: 13
+        color: win.uiGlass
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.08)
-        opacity: dimmed ? 0.16 : 1.0
+        border.color: win.alpha(win.uiText, 0.08)
+        opacity: dimmed ? 0.14 : 1.0
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
         RowLayout {
@@ -215,23 +232,88 @@ PanelWindow {
         }
     }
 
-    component PillToggle: Rectangle {
+    component PillToggle: Item {
         property bool checked: false
         signal toggled()
         implicitWidth: 46
         implicitHeight: 26
-        radius: 13
-        color: checked ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.16)
-        Behavior on color { ColorAnimation { duration: 160 } }
 
         Rectangle {
-            width: 20; height: 20; radius: 10
-            anchors.verticalCenter: parent.verticalCenter
-            x: checked ? parent.width - width - 3 : 3
-            color: checked ? Theme.colors.accentText : Theme.colors.fg
-            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            anchors.fill: parent
+            radius: 13
+            color: parent.checked ? win.uiAccent : win.alpha(win.uiText, 0.14)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            layer.enabled: parent.checked
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: win.uiAccent
+                shadowBlur: 0.7
+                shadowOpacity: 0.55
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+            }
+
+            Rectangle {
+                width: 20; height: 20; radius: 10
+                anchors.verticalCenter: parent.verticalCenter
+                x: parent.parent.checked ? parent.width - width - 3 : 3
+                color: "#ffffff"
+                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: toggled() }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }
+    }
+
+    component SegChoice: Rectangle {
+        id: seg
+        property var options: []   // [{ value, label }]
+        property var value: ""
+        signal picked(var v)
+
+        implicitWidth: segRow.implicitWidth + 8
+        implicitHeight: 34
+        radius: 17
+        color: win.alpha(win.uiText, 0.06)
+        border.width: 1
+        border.color: win.alpha(win.uiText, 0.08)
+
+        Row {
+            id: segRow
+            anchors.centerIn: parent
+            spacing: 2
+
+            Repeater {
+                model: seg.options
+                Rectangle {
+                    required property var modelData
+                    readonly property bool active: seg.value === modelData.value
+                    width: lbl.implicitWidth + 22
+                    height: 26
+                    radius: 13
+                    color: active ? win.uiAccent : (sm.containsMouse ? win.alpha(win.uiText, 0.08) : "transparent")
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                    layer.enabled: active
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: win.uiAccent
+                        shadowBlur: 0.65
+                        shadowOpacity: 0.5
+                        shadowHorizontalOffset: 0
+                        shadowVerticalOffset: 0
+                    }
+                    Text {
+                        id: lbl
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 11
+                        font.weight: active ? Font.DemiBold : Font.Normal
+                        color: active ? Qt.darker(win.uiAccent, 3.2) : win.uiTextDim
+                    }
+                    MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: seg.picked(modelData.value) }
+                }
+            }
+        }
     }
 
     component SliderCard: Rectangle {
@@ -248,10 +330,10 @@ PanelWindow {
 
         Layout.fillWidth: true
         implicitHeight: 58
-        radius: 12
-        color: isActive ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(0, 0, 0, 0.24)
+        radius: 13
+        color: isActive ? win.alpha(Qt.darker(win.uiBgTint, 2.5), 0.72) : win.uiGlass
         border.width: 1
-        border.color: isActive ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.08)
+        border.color: isActive ? win.alpha(win.uiAccent, 0.6) : win.alpha(win.uiText, 0.08)
         opacity: (win.previewing && !isActive) ? 0.14 : 1.0
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -262,10 +344,10 @@ PanelWindow {
             spacing: 16
 
             ColumnLayout {
-                Layout.preferredWidth: 190
+                Layout.preferredWidth: 195
                 spacing: 1
-                Text { text: sCard.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.colors.fg }
-                Text { visible: sCard.desc !== ""; text: sCard.desc; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.colors.muted }
+                Text { text: sCard.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                Text { visible: sCard.desc !== ""; text: sCard.desc; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
             }
 
             Item {
@@ -276,17 +358,19 @@ PanelWindow {
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width; height: 6; radius: 3
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                    Rectangle { width: parent.width * track.frac; height: parent.height; radius: 3; color: Theme.colors.accent }
+                    width: parent.width; height: 5; radius: 2.5
+                    color: win.alpha(win.uiText, 0.14)
+                    Rectangle { width: parent.width * track.frac; height: parent.height; radius: 2.5; color: win.uiAccent }
                 }
                 Rectangle {
-                    width: 16; height: 16; radius: 8
+                    width: 15; height: 15; radius: 7.5
                     anchors.verticalCenter: parent.verticalCenter
                     x: Math.max(0, Math.min(parent.width - width, parent.width * track.frac - width / 2))
-                    color: Theme.colors.fg
+                    color: "#ffffff"
                     scale: sMouse.pressed ? 1.22 : 1.0
                     Behavior on scale { NumberAnimation { duration: 100 } }
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: win.uiAccent; shadowBlur: 0.6; shadowOpacity: 0.6; shadowHorizontalOffset: 0; shadowVerticalOffset: 0 }
                 }
                 MouseArea {
                     id: sMouse
@@ -304,15 +388,15 @@ PanelWindow {
             }
 
             Rectangle {
-                width: 68; height: 32; radius: 8
-                color: Qt.rgba(0, 0, 0, 0.28)
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
-                Text { anchors.centerIn: parent; text: sCard.readout; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.fg }
+                width: 68; height: 30; radius: 8
+                color: win.alpha(win.uiText, 0.06)
+                border.width: 1; border.color: win.alpha(win.uiText, 0.08)
+                Text { anchors.centerIn: parent; text: sCard.readout; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText }
             }
         }
     }
 
-    // ── Centered Floating Window Card ──
+    // ── Centered Floating Window Card (exact gentoolarp-shell glassThin gradient!) ──
     Rectangle {
         id: card
         width: Math.min(win.width - 64, 960)
@@ -321,35 +405,43 @@ PanelWindow {
         anchors.verticalCenterOffset: 16
         radius: 18
         clip: true
-        color: {
-            const c = Qt.color(Theme.colors.bg)
-            const op = win.previewing ? 0.14 : Math.max(0.58, Config.panelOpacity)
-            return Qt.rgba(c.r, c.g, c.b, op)
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: win.previewing
+                    ? win.alpha(win.uiBgTint, 0.12)
+                    : win.mix(win.uiGlassThin, win.alpha(win.uiAccentDeep, 0.5), 0.35)
+            }
+            GradientStop {
+                position: 0.55
+                color: win.previewing
+                    ? win.alpha(win.uiBgTint, 0.10)
+                    : win.uiGlassThin
+            }
         }
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, win.previewing ? 0.06 : 0.16)
+        border.color: win.alpha(win.uiText, win.previewing ? 0.05 : 0.14)
         opacity: win.opened ? 1.0 : 0.0
         scale: win.opened ? 1.0 : 0.96
 
         Behavior on opacity { NumberAnimation { id: fade; duration: 180; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 160 } }
 
         Keys.onEscapePressed: win.cancelAndClose()
-
-        // Swallow clicks inside the window
         MouseArea { anchors.fill: parent }
 
         RowLayout {
             anchors.fill: parent
             spacing: 0
 
-            // ── Left Sidebar ──
+            // ── Left Sidebar (exact SettingsUi.panel + glowing gear badge) ──
             Rectangle {
                 Layout.preferredWidth: 224
                 Layout.fillHeight: true
-                color: Qt.rgba(0, 0, 0, 0.22)
-                opacity: win.previewing ? 0.15 : 1.0
+                color: win.uiPanel
+                border.width: 1
+                border.color: win.alpha(win.uiText, 0.07)
+                opacity: win.previewing ? 0.14 : 1.0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
                 ColumnLayout {
@@ -357,37 +449,60 @@ PanelWindow {
                     anchors.margins: 16
                     spacing: 6
 
-                    // Title badge
+                    // Glowing gear badge + Settings title
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.bottomMargin: 14
+                        Layout.bottomMargin: 16
                         spacing: 12
 
-                        Rectangle {
-                            width: 34; height: 34; radius: 10
-                            color: Theme.colors.accent
-                            Text { anchors.centerIn: parent; text: "\uF013"; font.family: Theme.fontFamily; font.pixelSize: 16; color: Theme.colors.accentText }
+                        Item {
+                            width: 36; height: 36
+                            Rectangle {
+                                anchors.fill: parent; radius: 11
+                                color: win.uiAccent; opacity: 0.55
+                                layer.enabled: true
+                                layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 24 }
+                            }
+                            Rectangle {
+                                anchors.fill: parent; radius: 11
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: win.uiAccent }
+                                    GradientStop { position: 1; color: win.uiAccentDeep }
+                                }
+                                Text { anchors.centerIn: parent; text: "\uF013"; font.family: Theme.fontFamily; font.pixelSize: 16; color: Qt.darker(win.uiAccent, 3.2) }
+                            }
                         }
-                        Text { text: "Settings"; font.family: Theme.fontFamily; font.pixelSize: 17; font.weight: Font.DemiBold; color: Theme.colors.fg }
+                        Text { text: "Settings"; font.family: Theme.fontFamily; font.pixelSize: 17; font.weight: Font.DemiBold; color: win.uiText }
                     }
 
                     Repeater {
                         model: [
-                            { glyph: "\uF0C9", name: "Bar" },
+                            { glyph: "\uF0C9", name: "Shell" },
                             { glyph: "\uF1FC", name: "Themes" },
                             { glyph: "\uF0EB", name: "Appearance" },
+                            { glyph: "\uF009", name: "Windows" },
                             { glyph: "\uF108", name: "Display" },
                             { glyph: "\uF0AD", name: "System" }
                         ]
                         Rectangle {
                             required property int index
                             required property var modelData
+                            readonly property bool active: win.tab === index
                             Layout.fillWidth: true
                             height: 40
                             radius: 10
-                            color: win.tab === index ? Qt.rgba(1, 1, 1, 0.12) : tm.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                            border.width: win.tab === index ? 1 : 0
-                            border.color: Qt.rgba(1, 1, 1, 0.12)
+                            color: active ? win.alpha(win.uiAccent, 0.16) : tm.containsMouse ? win.alpha(win.uiText, 0.06) : "transparent"
+                            border.width: active ? 1 : 0
+                            border.color: win.alpha(win.uiAccent, 0.4)
+                            layer.enabled: active
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowColor: win.uiAccent
+                                shadowBlur: 0.7
+                                shadowOpacity: 0.45
+                                shadowHorizontalOffset: 0
+                                shadowVerticalOffset: 0
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -397,15 +512,15 @@ PanelWindow {
                                     text: modelData.glyph
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 14
-                                    color: win.tab === index ? Theme.colors.accent : Theme.colors.muted
+                                    color: active ? win.uiAccent : win.uiTextDim
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.name
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
-                                    font.weight: win.tab === index ? Font.DemiBold : Font.Normal
-                                    color: win.tab === index ? Theme.colors.fg : Theme.colors.muted
+                                    font.weight: active ? Font.DemiBold : Font.Normal
+                                    color: active ? win.uiText : win.uiTextDim
                                 }
                             }
                             MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = index }
@@ -417,8 +532,9 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         height: 36; radius: 10
-                        color: rm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
-                        Text { anchors.centerIn: parent; text: "Reset Defaults"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.fg }
+                        color: rm.containsMouse ? win.alpha(win.uiText, 0.12) : win.alpha(win.uiText, 0.05)
+                        border.width: 1; border.color: win.alpha(win.uiText, 0.07)
+                        Text { anchors.centerIn: parent; text: "Reset Defaults"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText }
                         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.resetAll() }
                     }
                 }
@@ -429,19 +545,17 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: 24
-                spacing: 14
+                spacing: 12
 
-                // Header
                 Text {
-                    text: ["Bar", "Themes", "Appearance", "Display", "System"][win.tab]
+                    text: ["Shell", "Themes", "Appearance", "Windows", "Display", "System"][win.tab]
                     font.family: Theme.fontFamily
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
-                    color: Theme.colors.fg
-                    opacity: win.previewing ? 0.18 : 1.0
+                    color: win.uiText
+                    opacity: win.previewing ? 0.16 : 1.0
                 }
 
-                // Scrollable Body
                 Flickable {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -454,11 +568,23 @@ PanelWindow {
                         width: parent.width
                         spacing: 10
 
-                        // ── BAR TAB ──
+                        // ── SHELL / BAR TAB ──
                         ColumnLayout {
                             visible: win.tab === 0
                             Layout.fillWidth: true
                             spacing: 10
+
+                            CardRow {
+                                Text { Layout.fillWidth: true; text: "Setup wizard"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                Rectangle {
+                                    width: 72; height: 30; radius: 15
+                                    color: owm.containsMouse ? win.alpha(win.uiText, 0.16) : win.alpha(win.uiText, 0.08)
+                                    Text { anchors.centerIn: parent; text: "Open"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText }
+                                    MouseArea { id: owm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); win.openSetupWizard() } }
+                                }
+                            }
+
+                            SectionHead { text: "BAR" }
 
                             SliderCard {
                                 sliderId: "scale"
@@ -481,8 +607,8 @@ PanelWindow {
                             CardRow {
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: "Bar Blur"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.colors.fg }
-                                    Text { text: "Blur behind the solid-color bar"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.colors.muted }
+                                    Text { text: "Bar Blur"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Blur behind the solid-color bar"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.barBlur
@@ -530,24 +656,24 @@ PanelWindow {
                                 onMoved: v => Config.preview("barRadius", Math.round(v))
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "24-hour clock"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                Text { Layout.fillWidth: true; text: "24-hour clock"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.clock24h; onToggled: Config.preview("clock24h", !Config.clock24h) }
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Show CPU cat"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                Text { Layout.fillWidth: true; text: "Show CPU cat"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.showCat; onToggled: Config.preview("showCat", !Config.showCat) }
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Show media scroller"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                Text { Layout.fillWidth: true; text: "Show media scroller"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.showMedia; onToggled: Config.preview("showMedia", !Config.showMedia) }
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Show battery"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                Text { Layout.fillWidth: true; text: "Show battery"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.showBattery; onToggled: Config.preview("showBattery", !Config.showBattery) }
                             }
                         }
 
-                        // ── THEMES TAB (thumbnail grid matching screenshots) ──
+                        // ── THEMES TAB ──
                         ColumnLayout {
                             visible: win.tab === 1
                             Layout.fillWidth: true
@@ -556,7 +682,7 @@ PanelWindow {
                             Text {
                                 visible: win.wallStatus !== ""
                                 text: win.wallStatus
-                                font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.accent
+                                font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiAccent
                             }
 
                             GridLayout {
@@ -574,9 +700,9 @@ PanelWindow {
                                         Layout.preferredHeight: 118
                                         radius: 14
                                         clip: true
-                                        color: Qt.rgba(0, 0, 0, 0.35)
+                                        color: win.uiGlass
                                         border.width: selected ? 2 : 1
-                                        border.color: selected ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.12)
+                                        border.color: selected ? win.uiAccent : win.alpha(win.uiText, 0.12)
 
                                         Image {
                                             id: thumbImg
@@ -593,7 +719,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             visible: thumbImg.status !== Image.Ready && modelData.video
                                             text: "\uF03D"
-                                            font.family: Theme.fontFamily; font.pixelSize: 28; color: Theme.colors.accent
+                                            font.family: Theme.fontFamily; font.pixelSize: 28; color: win.uiAccent
                                         }
 
                                         Rectangle {
@@ -602,13 +728,13 @@ PanelWindow {
                                             anchors.margins: 6
                                             width: 44; height: 18; radius: 5
                                             color: Qt.rgba(0, 0, 0, 0.65)
-                                            Text { anchors.centerIn: parent; text: "VIDEO"; font.family: Theme.fontFamily; font.pixelSize: 9; color: Theme.colors.accent }
+                                            Text { anchors.centerIn: parent; text: "VIDEO"; font.family: Theme.fontFamily; font.pixelSize: 9; color: win.uiAccent }
                                         }
 
                                         Rectangle {
                                             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                                             height: 30
-                                            color: Qt.rgba(0, 0, 0, 0.55)
+                                            color: Qt.rgba(0, 0, 0, 0.52)
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 anchors.left: parent.left; anchors.right: parent.right
@@ -619,92 +745,42 @@ PanelWindow {
                                             }
                                         }
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: win.applyWallpaper(modelData.path)
-                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.applyWallpaper(modelData.path) }
                                     }
                                 }
 
-                                // "+ Your own" card matching screenshot
                                 Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 118
                                     radius: 14
-                                    color: addCardMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.24)
+                                    color: addCardMouse.containsMouse ? win.alpha(win.uiText, 0.1) : win.uiGlass
                                     border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.18)
+                                    border.color: win.alpha(win.uiText, 0.16)
 
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 6
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "+"; font.family: Theme.fontFamily; font.pixelSize: 26; color: Theme.colors.accent }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Your own"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.fg }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "+"; font.family: Theme.fontFamily; font.pixelSize: 26; color: win.uiAccent }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Your own"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText }
                                     }
-
-                                    MouseArea {
-                                        id: addCardMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: wallFileDialog.open()
-                                    }
-                                }
-                            }
-
-                            // Inline custom wallpaper path box
-                            Rectangle {
-                                visible: win.showAddBox
-                                Layout.fillWidth: true
-                                implicitHeight: 46
-                                radius: 10
-                                color: Qt.rgba(0, 0, 0, 0.35)
-                                border.width: 1; border.color: Theme.colors.accent
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 12; anchors.rightMargin: 8
-                                    spacing: 8
-
-                                    TextInput {
-                                        id: customPathInput
-                                        Layout.fillWidth: true
-                                        verticalAlignment: TextInput.AlignVCenter
-                                        font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.fg
-                                        text: win.addPathText
-                                        onTextEdited: win.addPathText = text
-                                        onAccepted: win.addCustomWallpaper(text)
-
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: !parent.text
-                                            text: "Paste image or video path (e.g. ~/Downloads/wall.mp4)"
-                                            font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.colors.muted
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        width: 82; height: 30; radius: 7
-                                        color: Theme.colors.accent
-                                        Text { anchors.centerIn: parent; text: "Add"; font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.colors.accentText }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.addCustomWallpaper(customPathInput.text) }
-                                    }
+                                    MouseArea { id: addCardMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wallFileDialog.open() }
                                 }
                             }
                         }
 
-                        // ── APPEARANCE TAB (Blur controls) ──
+                        // ── APPEARANCE TAB ──
                         ColumnLayout {
                             visible: win.tab === 2
                             Layout.fillWidth: true
                             spacing: 10
 
+                            SectionHead { text: "BLUR" }
+
                             CardRow {
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: "Blur behind windows"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.colors.fg }
-                                    Text { text: "Hyprland frosted glass blur"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.colors.muted }
+                                    Text { text: "Blur behind windows"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Hyprland frosted glass blur"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.blurEnabled
@@ -765,36 +841,65 @@ PanelWindow {
                             }
                         }
 
-                        // ── DISPLAY TAB ──
+                        // ── WINDOWS TAB (matching your screenshot!) ──
                         ColumnLayout {
                             visible: win.tab === 3
                             Layout.fillWidth: true
                             spacing: 10
 
+                            SectionHead { text: "TILING" }
+
+                            CardRow {
+                                Text { Layout.fillWidth: true; text: "Layout"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                SegChoice {
+                                    options: [{ value: "dwindle", label: "Dwindle" }, { value: "master", label: "Master" }, { value: "scrolling", label: "Scrolling" }]
+                                    value: win.currentLayout
+                                    onPicked: v => {
+                                        win.currentLayout = v
+                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ general = { layout = \"" + v + "\" } })"])
+                                    }
+                                }
+                            }
+
+                            SectionHead { text: "FOCUS" }
+
+                            CardRow {
+                                Text { Layout.fillWidth: true; text: "Focus follows mouse"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                SegChoice {
+                                    options: [{ value: 0, label: "Off" }, { value: 1, label: "Always" }, { value: 2, label: "On click" }]
+                                    value: win.followMouse
+                                    onPicked: v => {
+                                        win.followMouse = v
+                                        Quickshell.execDetached(["hyprctl", "eval", "hl.config({ input = { follow_mouse = " + v + " } })"])
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── DISPLAY TAB ──
+                        ColumnLayout {
+                            visible: win.tab === 4
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            SectionHead { text: "SCREENS" }
+
                             Repeater {
                                 model: win.monitors
                                 CardRow {
                                     required property var modelData
-                                    Text { text: "\uF108"; font.family: Theme.fontFamily; font.pixelSize: 16; color: Theme.colors.accent }
+                                    Text { text: "\uF108"; font.family: Theme.fontFamily; font.pixelSize: 16; color: win.uiAccent }
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 2
-                                        Text { text: modelData.description || modelData.name; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.colors.fg; elide: Text.ElideRight; Layout.fillWidth: true }
-                                        Text { text: modelData.name + "  ·  " + modelData.width + "×" + modelData.height + " @ " + Math.round(modelData.refreshRate) + " Hz"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.colors.muted }
+                                        Text { text: modelData.description || modelData.name; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: modelData.name + "  ·  " + modelData.width + "×" + modelData.height + " @ " + Math.round(modelData.refreshRate) + " Hz"; font.family: Theme.fontFamily; font.pixelSize: 11; color: win.uiTextDim }
                                     }
-                                    Row {
-                                        spacing: 4
-                                        Repeater {
-                                            model: [1.0, 1.25, 1.5]
-                                            Rectangle {
-                                                required property real modelData
-                                                width: 48; height: 28; radius: 7
-                                                color: Qt.rgba(1, 1, 1, 0.1)
-                                                Text { anchors.centerIn: parent; text: Math.round(modelData * 100) + "%"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.colors.fg }
-                                                MouseArea {
-                                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: Quickshell.execDetached(["hyprctl", "eval", "hl.monitor({ output = \"" + parent.parent.parent.modelData.name + "\", scale = " + modelData + " })"])
-                                                }
-                                            }
+                                    SegChoice {
+                                        options: [{ value: 1.0, label: "100%" }, { value: 1.25, label: "125%" }, { value: 1.5, label: "150%" }]
+                                        value: Math.round((modelData.scale || 1.0) * 100) / 100
+                                        onPicked: s => {
+                                            Quickshell.execDetached(["hyprctl", "eval", "hl.monitor({ output = \"" + modelData.name + "\", scale = " + s + " })"])
+                                            scanMonitors.running = true
                                         }
                                     }
                                 }
@@ -803,7 +908,7 @@ PanelWindow {
 
                         // ── SYSTEM TAB ──
                         ColumnLayout {
-                            visible: win.tab === 4
+                            visible: win.tab === 5
                             Layout.fillWidth: true
                             spacing: 10
 
@@ -816,15 +921,15 @@ PanelWindow {
                                 onMoved: v => win.volumeChangedByUser(v)
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
-                                Text { text: win.wifi.connected ? win.wifi.ssid + " (" + win.wifi.signal + "%)" : "Disconnected"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.colors.muted }
+                                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                Text { text: win.wifi.connected ? win.wifi.ssid + " (" + win.wifi.signal + "%)" : "Disconnected"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiTextDim }
                             }
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Mullvad VPN"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                Text { Layout.fillWidth: true; text: "Mullvad VPN"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 Text {
                                     text: win.wifi.vpnConnected ? ("Connected" + (win.wifi.vpnRelay ? " · " + win.wifi.vpnRelay : "")) : "Disconnected"
                                     font.family: Theme.fontFamily; font.pixelSize: 12
-                                    color: win.wifi.vpnConnected ? Theme.colors.good : Theme.colors.muted
+                                    color: win.wifi.vpnConnected ? Theme.colors.good : win.uiTextDim
                                 }
                             }
                             RowLayout {
@@ -832,14 +937,14 @@ PanelWindow {
                                 spacing: 10
                                 Rectangle {
                                     Layout.fillWidth: true; height: 42; radius: 12
-                                    color: Qt.rgba(0, 0, 0, 0.24); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
-                                    Text { anchors.centerIn: parent; text: "Switch to Noctalia v5"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                    color: win.uiGlass; border.width: 1; border.color: win.alpha(win.uiText, 0.08)
+                                    Text { anchors.centerIn: parent; text: "Switch to Noctalia v5"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/switch-shell", "noctalia"]) } }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; height: 42; radius: 12
-                                    color: Qt.rgba(0, 0, 0, 0.24); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
-                                    Text { anchors.centerIn: parent; text: "Switch to gentoolarp-shell"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                                    color: win.uiGlass; border.width: 1; border.color: win.alpha(win.uiText, 0.08)
+                                    Text { anchors.centerIn: parent; text: "Switch to gentoolarp-shell"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/switch-shell", "gentoolarp"]) } }
                                 }
                             }
@@ -847,11 +952,11 @@ PanelWindow {
                     }
                 }
 
-                // Footer: Cancel / Save
+                // Footer
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    opacity: win.previewing ? 0.15 : 1.0
+                    opacity: win.previewing ? 0.14 : 1.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
 
                     Text {
@@ -862,16 +967,16 @@ PanelWindow {
 
                     Rectangle {
                         width: 96; height: 36; radius: 10
-                        color: cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
-                        Text { anchors.centerIn: parent; text: Config.hasTrial ? "Cancel" : "Close"; font.family: Theme.fontFamily; font.pixelSize: 13; color: Theme.colors.fg }
+                        color: cm.containsMouse ? win.alpha(win.uiText, 0.14) : win.alpha(win.uiText, 0.07)
+                        Text { anchors.centerIn: parent; text: Config.hasTrial ? "Cancel" : "Close"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.cancelAndClose() }
                     }
 
                     Rectangle {
                         width: 96; height: 36; radius: 10
-                        color: Config.hasTrial ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.08)
+                        color: Config.hasTrial ? win.uiAccent : win.alpha(win.uiText, 0.08)
                         opacity: Config.hasTrial ? 1.0 : 0.45
-                        Text { anchors.centerIn: parent; text: "Save"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: Config.hasTrial ? Theme.colors.accentText : Theme.colors.muted }
+                        Text { anchors.centerIn: parent; text: "Save"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: Config.hasTrial ? Qt.darker(win.uiAccent, 3.2) : win.uiTextDim }
                         MouseArea { anchors.fill: parent; enabled: Config.hasTrial; cursorShape: Qt.PointingHandCursor; onClicked: win.saveAndClose() }
                     }
                 }

@@ -17,4 +17,5 @@ LauncherPanel 1.0 LauncherPanel.qml
 VolumePanel 1.0 VolumePanel.qml
 SettingsPanel 1.0 SettingsPanel.qml
 SettingsWindow 1.0 SettingsWindow.qml
+SetupWizard 1.0 SetupWizard.qml
 CpuPanel 1.0 CpuPanel.qml

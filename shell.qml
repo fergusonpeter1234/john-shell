@@ -60,6 +60,12 @@ PanelWindow {
             settingsWin.open(1)
             return
         }
+        if (name === "setup") {
+            activePanel = ""
+            if (setupWiz.opened) setupWiz.cancel()
+            else setupWiz.open()
+            return
+        }
         if (activePanel === name) { activePanel = ""; return }
         const fresh = !panelOpen || morph < 0.01
         lastPanel = name
@@ -111,8 +117,16 @@ PanelWindow {
         volume: bar.volume
         muted: bar.muted
         onWallpaperPicked: path => bar.setWallpaper(path)
+        onOpenSetupWizard: setupWiz.open()
         onVolumeChangedByUser: val => bar.setVolume(val)
         onMuteToggled: bar.toggleMute()
+    }
+
+    // Docked left-side Setup Wizard (gentoolarp-shell style)
+    SetupWizard {
+        id: setupWiz
+        wifi: wifiState
+        onWallpaperPicked: path => bar.setWallpaper(path)
     }
 
     Timer {
@@ -165,10 +179,6 @@ PanelWindow {
     mask: Region { item: bar.panelOpen ? fullHit : barHit }
     Item { id: barHit; x: 0; y: 0; width: bar.width; height: bar.barHeight }
     Item { id: fullHit; anchors.fill: parent }
-
-    // Explicit Wayland blur region so Hyprland blurs strictly the bar / morphed panel
-    Region { id: blurReg; item: shape }
-    BackgroundEffect.blurRegion: Config.barBlur ? blurReg : null
 
     MouseArea {
         anchors.fill: parent
