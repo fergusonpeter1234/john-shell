@@ -66,6 +66,12 @@ PanelWindow {
             else setupWiz.open()
             return
         }
+        if (name === "menu") {
+            activePanel = ""
+            sysMenu.toggle(logoItem.mapToItem(null, logoItem.width / 2, 0).x)
+            return
+        }
+        sysMenu.close()
         if (activePanel === name) { activePanel = ""; return }
         const fresh = !panelOpen || morph < 0.01
         lastPanel = name
@@ -145,7 +151,8 @@ PanelWindow {
         mediaPanel.implicitHeight,
         wallPanel.implicitHeight,
         volumePanel.implicitHeight,
-        cpuPanel.implicitHeight
+        cpuPanel.implicitHeight,
+        sysMenu.maxHeight
     ) + 24
 
     Spring {
@@ -175,16 +182,19 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "quickshell-lite"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: bar.panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (bar.panelOpen || sysMenu.opened) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    mask: Region { item: bar.panelOpen ? fullHit : barHit }
+    mask: Region { item: (bar.panelOpen || sysMenu.opened) ? fullHit : barHit }
     Item { id: barHit; x: 0; y: 0; width: bar.width; height: bar.barHeight }
     Item { id: fullHit; anchors.fill: parent }
 
     MouseArea {
         anchors.fill: parent
-        enabled: bar.panelOpen
-        onPressed: bar.activePanel = ""
+        enabled: bar.panelOpen || sysMenu.opened
+        onPressed: {
+            bar.activePanel = ""
+            sysMenu.close()
+        }
     }
 
     IpcHandler {
@@ -332,17 +342,23 @@ PanelWindow {
                 spacing: bar.widgetGap
 
                 Item {
+                    id: logoItem
                     width: bar.logoPx; height: bar.logoPx
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
+                        id: logoGlyph
                         anchors.centerIn: parent
                         text: Distro.glyph
                         font.family: Theme.fontFamily
                         font.pixelSize: bar.logoPx
                         color: Theme.colors.fg
+                        scale: logoMouse.pressed ? 0.78 : (logoMouse.containsMouse || sysMenu.opened) ? 1.15 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
                     }
                     MouseArea {
+                        id: logoMouse
                         anchors.fill: parent; anchors.margins: -4
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: bar.togglePanel("menu")
                     }
@@ -513,5 +529,16 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    // 1:1 gentoolarp-shell distro-logo dropdown (anchored right below the logo)
+    SystemMenu {
+        id: sysMenu
+        anchors.fill: parent
+        topY: bar.barHeight + 8
+        fontFamily: Theme.fontFamily
+        onSystemInfo: settingsWin.open(5)
+        onAppMenu: Quickshell.execDetached(["fuzzel"])
+        onOpenSettings: settingsWin.open(0)
     }
 }
