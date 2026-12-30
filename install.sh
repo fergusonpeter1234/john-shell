@@ -63,7 +63,8 @@ chmod +x "$TARGET_DIR/scripts/palette.py" "$TARGET_DIR/scripts/wallpaper-set.sh"
 
 echo "==> Installing switch-shell helper to $SWITCH_BIN..."
 mkdir -p "$BIN_DIR"
-cat > "$SWITCH_BIN" <<'EOF'
+SWITCH_TMP="${SWITCH_BIN}.tmp.$$"
+cat > "$SWITCH_TMP" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -117,7 +118,7 @@ update_lite() {
     [[ -n "$bak_cfg" ]] && mv -f "$bak_cfg" "$dir/config.json"
     [[ -n "$bak_col" ]] && mv -f "$bak_col" "$dir/colors.json"
     "$dir/install.sh" --no-launch
-    start_lite
+    exec "$HOME/.local/bin/switch-shell" restart
 }
 
 case "${1:-start}" in
@@ -128,7 +129,8 @@ case "${1:-start}" in
     *) echo "Usage: switch-shell [start|stop|restart|update|status]" >&2; exit 1 ;;
 esac
 EOF
-chmod +x "$SWITCH_BIN"
+chmod +x "$SWITCH_TMP"
+mv -f "$SWITCH_TMP" "$SWITCH_BIN"
 
 echo "==> Configuring compositor hooks (Hyprland / Niri / MangoWC)..."
 if [[ -f "$HYPR_LUA" ]]; then
