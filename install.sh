@@ -98,11 +98,25 @@ start_lite() {
     echo "Started quickshell-lite (logs: /tmp/quickshell-lite.log)."
 }
 
+update_lite() {
+    local dir="$HOME/.config/quickshell-lite"
+    local bak_cfg="" bak_col=""
+    [[ -f "$dir/config.json" ]] && bak_cfg="$(mktemp)" && cp -f "$dir/config.json" "$bak_cfg"
+    [[ -f "$dir/colors.json" ]] && bak_col="$(mktemp)" && cp -f "$dir/colors.json" "$bak_col"
+    git -C "$dir" checkout -- config.json colors.json 2>/dev/null || true
+    git -C "$dir" pull --ff-only
+    [[ -n "$bak_cfg" ]] && mv -f "$bak_cfg" "$dir/config.json"
+    [[ -n "$bak_col" ]] && mv -f "$bak_col" "$dir/colors.json"
+    "$dir/install.sh" --no-launch
+    start_lite
+}
+
 case "${1:-start}" in
     status) echo "Active shell: $(current_shell)" ;;
     stop) stop_lite; echo "Stopped quickshell-lite." ;;
     start|lite|restart) start_lite ;;
-    *) echo "Usage: switch-shell [start|stop|restart|status]" >&2; exit 1 ;;
+    update) update_lite ;;
+    *) echo "Usage: switch-shell [start|stop|restart|update|status]" >&2; exit 1 ;;
 esac
 EOF
 chmod +x "$SWITCH_BIN"

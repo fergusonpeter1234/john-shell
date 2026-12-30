@@ -34,6 +34,24 @@ cd ~/.config/quickshell-lite
 ./install.sh
 ```
 
+## Updating
+
+Your settings (`config.json`) and live wallpaper palette (`colors.json`) are ignored by git, so updates never overwrite or conflict with your personal config.
+
+```bash
+switch-shell update
+```
+
+Or manually:
+
+```bash
+cd ~/.config/quickshell-lite
+git pull
+./install.sh
+```
+
+*(If you cloned an older version before `config.json` / `colors.json` were untracked, run `cp config.json /tmp/ && cp colors.json /tmp/ && git checkout -- config.json colors.json && git pull && mv /tmp/config.json /tmp/colors.json . && ./install.sh` once.)*
+
 ### Optional Packages
 - **Wallpaper backend** (auto-selected in order): `mpvpaper` (video + images, lowest RAM) → `awww` (images + GIFs) → `swaybg` (static images) → `qt6-multimedia` (`wallpaper.qml` fallback)
 - `ffmpeg` — video thumbnails & OKLCH wallpaper color matching
