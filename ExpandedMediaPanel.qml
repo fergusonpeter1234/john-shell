@@ -45,7 +45,7 @@ Item {
     }
 
     implicitWidth: 680
-    implicitHeight: 386
+    implicitHeight: 348
 
     function reset() {
         playbackRate = (media?.player && media.player.rate) ? media.player.rate : 1.0
@@ -577,15 +577,8 @@ Item {
                     MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
                 }
 
-                CtrlBtn {
-                    glyph: "\uF074"
-                    lit: root.media?.player?.shuffle ?? false
-                    onClicked: if (root.media?.player && root.media.player.shuffleSupported) root.media.player.shuffle = !root.media.player.shuffle
-                }
                 CtrlBtn { glyph: "\uF048"; onClicked: if (root.media) root.media.prev() }
-                CtrlBtn { label: "-10"; onClicked: if (root.media) root.media.seekBy(-10) }
                 CtrlBtn { glyph: root.isPlaying ? "\uF04C" : "\uF04B"; primary: true; onClicked: if (root.media) root.media.toggle() }
-                CtrlBtn { label: "+10"; onClicked: if (root.media) root.media.seekBy(10) }
                 CtrlBtn { glyph: "\uF051"; onClicked: if (root.media) root.media.next() }
                 CtrlBtn {
                     glyph: (root.media?.player?.loopState === MprisLoopState.Track) ? "\uF01E" : "\uF079"
@@ -596,9 +589,9 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            // Inline Glowing Volume Slider (0% - 150%) + Mute
+            // Inline Glowing Volume Slider (0% - 150%) + Mute + 150% Boost
             RowLayout {
-                Layout.preferredWidth: 210
+                Layout.preferredWidth: 280
                 spacing: 8
 
                 Rectangle {
@@ -650,47 +643,19 @@ Item {
                     font.family: Theme.fontFamily; font.pixelSize: 10
                     color: root.volume > 100 ? Theme.colors.warn : root.textDim
                 }
-            }
-        }
 
-        // ── Bottom Strip: Playback Speed Pills + Volume Boost Preset ──
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            Text { text: "SPEED"; font.family: Theme.fontFamily; font.pixelSize: 9; font.letterSpacing: 1.0; color: root.textDim }
-
-            Repeater {
-                model: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
                 Rectangle {
-                    required property real modelData
-                    readonly property bool on: Math.abs(root.playbackRate - modelData) < 0.05
-                    width: 44; height: 24; radius: 12
-                    color: on ? root.accent : (rm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+                    width: 62; height: 24; radius: 12
+                    color: root.volume > 100 ? Theme.colors.warn : Qt.rgba(1, 1, 1, 0.08)
                     Text {
                         anchors.centerIn: parent
-                        text: modelData + "×"
+                        text: root.volume > 100 ? "\uF0E7 150%" : "\uF0E7 Boost"
                         font.family: Theme.fontFamily; font.pixelSize: 10
-                        font.weight: on ? Font.DemiBold : Font.Normal
-                        color: on ? Qt.darker(root.accent, 3.2) : root.textDim
+                        font.weight: root.volume > 100 ? Font.DemiBold : Font.Normal
+                        color: root.volume > 100 ? "#111111" : root.textDim
                     }
-                    MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setRate(modelData) }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.volumeChangedByUser(root.volume > 100 ? 1.0 : 1.5) }
                 }
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Rectangle {
-                width: 82; height: 24; radius: 12
-                color: root.volume > 100 ? Theme.colors.warn : Qt.rgba(1, 1, 1, 0.07)
-                Text {
-                    anchors.centerIn: parent
-                    text: root.volume > 100 ? "\uF0E7 Boosted" : "\uF0E7 150% Boost"
-                    font.family: Theme.fontFamily; font.pixelSize: 10
-                    font.weight: root.volume > 100 ? Font.DemiBold : Font.Normal
-                    color: root.volume > 100 ? "#111111" : root.textDim
-                }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.volumeChangedByUser(root.volume > 100 ? 1.0 : 1.5) }
             }
         }
     }
