@@ -36,8 +36,6 @@ PanelWindow {
     readonly property int logoPx: Math.round(15 * barScale)
     readonly property int catPx: Math.round(17 * barScale)
 
-    readonly property string logoPath: "/home/john/Pictures/arch_linux.png"
-
     property date currentTime: new Date()
     property string activePanel: ""        // "", "menu", "wifi", "calendar", "media", "wallpapers", "volume", "settings"
     property string lastPanel: "menu"
@@ -325,13 +323,12 @@ PanelWindow {
                 Item {
                     width: bar.logoPx; height: bar.logoPx
                     anchors.verticalCenter: parent.verticalCenter
-                    Image {
-                        anchors.fill: parent
-                        source: "file://" + bar.logoPath
-                        sourceSize.width: bar.logoPx * 2
-                        sourceSize.height: bar.logoPx * 2
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
+                    Text {
+                        anchors.centerIn: parent
+                        text: Distro.glyph
+                        font.family: Theme.fontFamily
+                        font.pixelSize: bar.logoPx
+                        color: Theme.colors.fg
                     }
                     MouseArea {
                         anchors.fill: parent; anchors.margins: -4
