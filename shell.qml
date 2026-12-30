@@ -133,6 +133,12 @@ PanelWindow {
     SystemStats { id: stats }
     MediaState { id: mediaState }
     WifiState { id: wifiState }
+    CalendarStore {
+        id: calendarStore
+        onEventDue: (key, label) => {
+            Quickshell.execDetached(["notify-send", "Calendar Reminder", label !== "" ? label : ("Marked day: " + key)])
+        }
+    }
 
     // Lazy-loaded heavy overlay windows (zero idle RAM until opened!)
     LazyLoader {
@@ -164,7 +170,10 @@ PanelWindow {
 
     Timer {
         interval: 1000; repeat: true; running: true; triggeredOnStart: true
-        onTriggered: bar.currentTime = new Date()
+        onTriggered: {
+            bar.currentTime = new Date()
+            if (bar.currentTime.getSeconds() === 0) calendarStore.checkDue(bar.currentTime)
+        }
     }
 
     // Morph physics (from gentoolarp-shell)
@@ -294,7 +303,9 @@ PanelWindow {
             id: calPanel
             anchors.horizontalCenter: parent.horizontalCenter
             now: bar.currentTime
-            uiScale: bar.panelScale
+            fontFamily: Theme.fontFamily
+            reveal: bar.morph
+            store: calendarStore
             scale: 0.92 + 0.08 * bar.morph
             opacity: shape.contentShown * calMix.value
             visible: bar.morph > 0.01 && calMix.value > 0.01
