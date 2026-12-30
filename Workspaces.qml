@@ -134,14 +134,23 @@ Row {
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 160 } }
 
-            layer.enabled: active || occupied
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: pill.active ? Theme.colors.accent : Theme.colors.fg
-                shadowBlur: pill.active ? 0.75 : 0.45
-                shadowOpacity: pill.active ? 0.55 : 0.25
-                shadowHorizontalOffset: 0
-                shadowVerticalOffset: 0
+            // Unclipped luminous halo behind active & occupied workspaces (same technique as gentoolarp-shell)
+            Rectangle {
+                visible: pill.active || pill.occupied
+                anchors.centerIn: parent
+                width: parent.width + (pill.active ? 6 : 2)
+                height: parent.height + (pill.active ? 6 : 2)
+                radius: height / 2
+                color: pill.active ? Theme.colors.accent : Theme.colors.fg
+                opacity: pill.active ? 0.78 : 0.42
+                z: -1
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 1.0
+                    blurMax: pill.active ? 26 : 16
+                    autoPaddingEnabled: true
+                }
             }
 
             Row {
