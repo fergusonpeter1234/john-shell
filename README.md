@@ -15,6 +15,17 @@ A lightweight, riced Wayland desktop shell built with [Quickshell](https://quick
 - **Frosted Glass Settings & Setup Wizard**: Tabbed `FloatingWindow` Settings (Shell, Themes, Appearance, Windows, Display w/ Night Light & Display Scale slider, System), System Info window, and a two-stage Setup Wizard with automatic Laptop/Desktop resolution extrapolation.
 - **Distro-Agnostic Dependency Detection**: Automatically probes installed binaries on startup and cleanly greys out optional features with `"Install <package> to use"` hints if a tool isn't installed.
 
+## Base Dependencies
+
+Only these are required for the base shell to run (all other features auto-detect their binaries via `Deps.qml` and grey out gracefully if not installed):
+
+- **`quickshell`** — Wayland shell runtime
+- **`qt6-declarative`** — QtQuick Effects & FileDialog (for blur/glow effects and wallpaper file picker)
+- **`python3`** — system info, Niri IPC helper, and OKLCH palette script
+- **A Nerd Font** (e.g. `ttf-jetbrains-mono-nerd`) — bar & UI icons
+
+*(If you don't install `mpvpaper`, `qt6-multimedia` is used as a fallback for video wallpapers.)*
+
 ## Install
 
 ```bash
