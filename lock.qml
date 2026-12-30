@@ -390,8 +390,9 @@ ShellRoot {
                                         // Specular vinyl sheen
                                         Rectangle {
                                             anchors.fill: parent; radius: width / 2
+                                            rotation: 45
                                             gradient: Gradient {
-                                                orientation: Gradient.Diagonal
+                                                orientation: Gradient.Horizontal
                                                 GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.12) }
                                                 GradientStop { position: 0.45; color: "transparent" }
                                                 GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0.06) }

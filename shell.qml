@@ -83,7 +83,7 @@ PanelWindow {
         sysMenu.close()
         Quickshell.execDetached([
             "sh", "-c",
-            "pgrep -f 'qs.*quickshell-lite/[l]ock\\.qml' >/dev/null 2>&1 || setsid -f qs -p \"$HOME/.config/quickshell-lite/lock.qml\" </dev/null >/tmp/quickshell-lite-lock.log 2>&1"
+            "setsid -f qs -p \"$HOME/.config/quickshell-lite/lock.qml\" </dev/null >/tmp/quickshell-lite-lock.log 2>&1"
         ])
     }
 
