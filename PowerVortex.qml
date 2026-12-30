@@ -3,23 +3,27 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 
-// Full-screen black-hole swirl vortex animation for Power off & Restart.
-// Captures the live desktop once into a ShaderEffectSource, then layers 9 concentric
-// circular disks that twist and implode with differential angular velocity (inner rings
-// whip and collapse first, outer rings shear and spiral in behind them — true drain/black-hole swirl).
+// Full-screen black-hole shatter & vortex implosion for Power off & Restart.
+// Captures the live desktop once, slices it into a 12×8 grid of 96 GPU-cropped shards
+// (zero per-tile FBO overhead, smooth 60fps), tears chunks loose organically from the
+// center outward, and spirals every piece into the glowing black hole until pure void.
 PanelWindow {
     id: vortex
 
     property string action: ""          // "poweroff", "reboot", or "preview"
     property bool active: false
-    property real progress: 0.0         // 0 -> 1 vortex swirl & implosion
+    property real progress: 0.0         // 0 -> 1 tear-apart & implosion
     property real spark: 0.0            // 0 -> 1 -> 0 final singularity flash
 
     signal finished()
 
+    readonly property int cols: 12
+    readonly property int rows: 8
     readonly property color baseCol: Qt.color(Theme.colors.barGlass ?? Theme.colors.accent ?? "#89b4fa")
-    readonly property color accent: Qt.hsla(baseCol.hslHue, Math.max(baseCol.hslSaturation, 0.7), Math.max(baseCol.hslLightness, 0.65), 1)
-    readonly property real diag: Math.hypot(width, height)
+    readonly property color accent: Qt.hsla(baseCol.hslHue, Math.max(baseCol.hslSaturation, 0.72), Math.max(baseCol.hslLightness, 0.65), 1)
+    readonly property real cx: width / 2
+    readonly property real cy: height / 2
+    readonly property real maxDist: Math.hypot(cx, cy)
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -53,22 +57,22 @@ PanelWindow {
     SequentialAnimation {
         id: seq
 
-        // Hold briefly so ScreencopyView grabs the live desktop cleanly
+        // Grab a crisp live frame of the entire desktop (windows + bar + wallpaper)
         PauseAnimation { duration: 45 }
         ScriptAction { script: desktopTex.scheduleUpdate() }
         PauseAnimation { duration: 20 }
 
-        // Differential black-hole swirl & implosion
+        // Tear the desktop into swirling shards and suck them into the center
         NumberAnimation {
             target: vortex
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 1100
-            easing.type: Easing.InOutCubic
+            duration: 1250
+            easing.type: Easing.InOutQuad
         }
 
-        // Singularity star-flash & collapse to pure void
+        // Pinpoint singularity star-flash & collapse
         NumberAnimation {
             target: vortex
             property: "spark"
@@ -90,13 +94,13 @@ PanelWindow {
         ScriptAction { script: vortex.executeAction() }
     }
 
-    // Pitch-black void behind the swirling desktop
+    // Pure black void behind the crumbling desktop
     Rectangle {
         anchors.fill: parent
         color: "#000000"
     }
 
-    // Live capture of the entire screen (offscreen source for all concentric vortex rings)
+    // Hidden live desktop capture
     Item {
         id: captureHolder
         anchors.fill: parent
@@ -118,96 +122,96 @@ PanelWindow {
         smooth: true
     }
 
-    // 9 concentric disks stacked outer (index 0) -> inner (index 8).
-    // Inner rings accelerate, twist harder, and collapse earlier so the desktop
-    // visibly shears and swirls down the black hole instead of rotating rigidly.
+    // 96 real desktop shards (12×8) tearing apart & spiraling into the black hole
     Repeater {
-        model: 9
+        model: vortex.cols * vortex.rows
 
         Item {
-            id: ring
+            id: shard
             required property int index
-            readonly property real norm: index / 8.0                      // 0 = outermost, 1 = innermost
-            readonly property real ringDiam: vortex.diag * (1.06 - norm * 0.88)
-            readonly property real lag: (1.0 - norm) * 0.24               // outer rings lag behind inner pull
-            readonly property real t: Math.max(0.0, Math.min(1.0, (vortex.progress - lag) / (1.0 - lag)))
-            readonly property real pull: Math.pow(t, 1.55)
 
-            anchors.fill: parent
-            z: index
+            readonly property int col: index % vortex.cols
+            readonly property int row: Math.floor(index / vortex.cols)
+            readonly property real tw: vortex.width / vortex.cols
+            readonly property real th: vortex.height / vortex.rows
+
+            // Resting center of this tile
+            readonly property real x0: (col + 0.5) * tw
+            readonly property real y0: (row + 0.5) * th
+            readonly property real dx: x0 - vortex.cx
+            readonly property real dy: y0 - vortex.cy
+            readonly property real dist0: Math.hypot(dx, dy)
+            readonly property real ang0: Math.atan2(dy, dx)
+            readonly property real distNorm: dist0 / Math.max(1, vortex.maxDist)
+
+            // Deterministic per-shard pseudo-random jitter for organic tearing
+            readonly property real h1: ((Math.sin(index * 12.9898 + 78.233) * 43758.5453) % 1 + 1) % 1
+            readonly property real h2: ((Math.sin(index * 93.989 + 17.13) * 24634.6345) % 1 + 1) % 1
+
+            // Inner shards rip free first; outer shards crumble and follow into the vortex
+            readonly property real startT: distNorm * 0.42 + h1 * 0.14
+            readonly property real spanT: 0.44 + (1.0 - distNorm) * 0.08
+            readonly property real t: Math.max(0.0, Math.min(1.0, (vortex.progress - startT) / spanT))
+
+            // Slight outward jolt right as it tears free, then rapid spiral pull to center (0, 0)
+            readonly property real tearKick: Math.sin(Math.min(1, t * 4.5) * Math.PI) * 14 * (0.4 + h2 * 0.6)
+            readonly property real r: Math.max(0, dist0 * Math.pow(1.0 - t, 1.85) + tearKick * (1.0 - t))
+            readonly property real swirlAng: ang0 + Math.pow(t, 1.35) * (3.6 + h1 * 2.8)
+
+            x: vortex.cx + Math.cos(swirlAng) * r - tw / 2
+            y: vortex.cy + Math.sin(swirlAng) * r - th / 2
+            width: Math.ceil(tw) + 1
+            height: Math.ceil(th) + 1
+            z: Math.round((1.0 - distNorm) * 10)
             transformOrigin: Item.Center
-            // Inner rings spin much faster than outer rings -> differential spiral swirl
-            rotation: Math.pow(t, 1.35) * (135 + norm * 340)
-            scale: Math.max(0.0, 1.0 - pull * (0.94 + norm * 0.06))
-            opacity: Math.max(0.0, 1.0 - Math.pow(t, 2.8))
+            // Tumble & stretch as it gets pulled into the event horizon
+            rotation: Math.pow(t, 1.25) * (240 + h2 * 420) * (index % 2 === 0 ? 1 : -1)
+            scale: Math.max(0.0, 1.0 - Math.pow(t, 1.65))
+            opacity: Math.max(0.0, 1.0 - Math.pow(t, 2.6))
+            visible: t < 0.995
 
-            Item {
+            ShaderEffectSource {
                 anchors.fill: parent
-                layer.enabled: vortex.active && ring.scale > 0.01
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: ringMask
-                    maskThresholdMin: 0.2
-                    maskSpreadAtMin: 0.35
-                }
-
-                ShaderEffectSource {
-                    anchors.fill: parent
-                    sourceItem: desktopTex
-                    live: false
-                    smooth: true
-                }
-
-                // Progressive gravitational darkening near the event horizon
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#000000"
-                    opacity: ring.pull * (0.25 + ring.norm * 0.45)
-                }
+                sourceItem: desktopTex
+                sourceRect: Qt.rect(shard.col * shard.tw, shard.row * shard.th, shard.tw, shard.th)
+                live: false
+                smooth: true
             }
 
-            // Soft feathered circular mask for this concentric band
-            Item {
-                id: ringMask
-                width: vortex.width
-                height: vortex.height
-                visible: false
-                layer.enabled: true
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: ring.ringDiam
-                    height: ring.ringDiam
-                    radius: width / 2
-                    color: "#ffffff"
-                }
+            // Glowing hot rim on the shard once it tears loose
+            Rectangle {
+                anchors.fill: parent
+                color: "transparent"
+                border.width: shard.t > 0.02 ? 1.2 : 0
+                border.color: Qt.rgba(vortex.accent.r, vortex.accent.g, vortex.accent.b, Math.sin(shard.t * Math.PI) * 0.75)
             }
         }
     }
 
-    // 14 luminous matter streams spiraling inward along logarithmic trajectories
+    // 16 luminous accretion sparks spiraling into the center
     Item {
         anchors.centerIn: parent
         z: 18
-        opacity: Math.min(1, vortex.progress * 3.0) * (1.0 - Math.max(0, (vortex.progress - 0.86) / 0.14))
+        opacity: Math.min(1, vortex.progress * 3.5) * (1.0 - Math.max(0, (vortex.progress - 0.88) / 0.12))
 
         Repeater {
-            model: 14
+            model: 16
             Item {
                 required property int index
-                readonly property real baseAngle: (index / 14.0) * 360
-                readonly property real phase: (index % 3) * 0.08
+                readonly property real baseAngle: (index / 16.0) * 360
+                readonly property real phase: (index % 4) * 0.07
                 readonly property real st: Math.max(0, Math.min(1, (vortex.progress - phase) / (1.0 - phase)))
-                readonly property real dist: (vortex.diag * 0.42) * Math.pow(1.0 - st, 1.45)
-                readonly property real angRad: (baseAngle + Math.pow(st, 1.2) * 460) * Math.PI / 180
+                readonly property real dist: (vortex.maxDist * 0.85) * Math.pow(1.0 - st, 1.55)
+                readonly property real angRad: (baseAngle + Math.pow(st, 1.25) * 500) * Math.PI / 180
 
                 x: Math.cos(angRad) * dist
                 y: Math.sin(angRad) * dist
-                rotation: baseAngle + Math.pow(st, 1.2) * 460 + 75
+                rotation: baseAngle + Math.pow(st, 1.25) * 500 + 75
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: Math.max(4, (44 + (index % 4) * 14) * (1.0 - st * 0.7))
-                    height: Math.max(2, 4 * (1.0 - st * 0.5))
+                    width: Math.max(4, (38 + (index % 4) * 14) * (1.0 - st * 0.75))
+                    height: Math.max(2, 3.5 * (1.0 - st * 0.5))
                     radius: height / 2
                     color: index % 2 === 0 ? vortex.accent : "#ffffff"
                     opacity: Math.sin(st * Math.PI) * 0.9
@@ -216,18 +220,18 @@ PanelWindow {
         }
     }
 
-    // Glowing accretion disk & pitch-black event horizon at center
+    // Glowing accretion disk & pitch-black event horizon at the center
     Item {
         anchors.centerIn: parent
         z: 20
-        readonly property real ringScale: vortex.progress < 0.86
-            ? (0.12 + 1.08 * Math.sin(Math.min(1, vortex.progress / 0.86) * Math.PI))
-            : Math.max(0, (1.0 - vortex.progress) / 0.14 * 0.12)
+        readonly property real ringScale: vortex.progress < 0.88
+            ? (0.10 + 1.10 * Math.sin(Math.min(1, vortex.progress / 0.88) * Math.PI))
+            : Math.max(0, (1.0 - vortex.progress) / 0.12 * 0.10)
         width: 240
         height: 240
         scale: ringScale
-        rotation: vortex.progress * 380
-        opacity: Math.min(1, vortex.progress * 4.0) * (1.0 - Math.max(0, (vortex.progress - 0.88) / 0.12))
+        rotation: vortex.progress * 420
+        opacity: Math.min(1, vortex.progress * 4.0) * (1.0 - Math.max(0, (vortex.progress - 0.90) / 0.10))
 
         Rectangle {
             anchors.centerIn: parent
