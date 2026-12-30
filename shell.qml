@@ -141,9 +141,15 @@ PanelWindow {
 
     function applySavedCompositorSettings() {
         Compositor.applyBlur(Config.blurEnabled, Config.blurSize, Config.blurPasses, Config.blurVibrancy, Config.barBlur)
+        Compositor.applyColors(Theme.colors)
         if (Config.cursorTheme) Compositor.setCursor(Config.cursorTheme, Config.cursorSize)
         if (Config.dpi !== 96) Compositor.setDpi(Config.dpi)
         if (Config.nightLight) Compositor.applyNightLight(true, Config.nightLightTemp)
+        const scales = Config.monitorScales || ({})
+        for (const out in scales) {
+            const s = Number(scales[out])
+            if (s >= 0.5 && s <= 3.0) Compositor.setMonitorScale(out, s)
+        }
     }
 
     Component.onCompleted: Qt.callLater(applySavedCompositorSettings)

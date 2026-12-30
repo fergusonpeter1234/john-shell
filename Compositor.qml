@@ -96,6 +96,29 @@ QtObject {
         ])
     }
 
+    function applyColors(colors) {
+        if (!colors) return
+        const toRgb = hex => "rgb(" + String(hex || "#ffffff").replace(/^#/, "") + ")"
+        const active = toRgb(colors.accent)
+        const inactive = toRgb(colors.bg)
+        const secondary = toRgb(colors.muted)
+        const error = toRgb(colors.crit)
+        const fg = toRgb(colors.fg)
+        const accentFg = toRgb(colors.accentText)
+
+        if (isHyprland) {
+            const lua = 'hl.config({'
+                + 'general={col={active_border="' + active + '",inactive_border="' + inactive + '"}},'
+                + 'group={col={border_active="' + secondary + '",border_inactive="' + inactive
+                + '",border_locked_active="' + error + '",border_locked_inactive="' + inactive + '"},'
+                + 'groupbar={col={active="' + secondary + '",inactive="' + inactive
+                + '",locked_active="' + error + '",locked_inactive="' + inactive
+                + '"},text_color="' + accentFg + '",text_color_inactive="' + fg + '"}}'
+                + '})'
+            Quickshell.execDetached(["hyprctl", "eval", lua])
+        }
+    }
+
     function applyBlur(enabled, size, passes, vibrancy, barBlur) {
         if (enabled !== undefined) _blurEnabled = !!enabled
         if (size !== undefined) _blurSize = Math.max(1, Math.min(20, Math.round(size)))

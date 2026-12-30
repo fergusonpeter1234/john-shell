@@ -29,7 +29,8 @@ QtObject {
         cursorTheme: "Adwaita",
         cursorSize: 24,
         nightLight: false,
-        nightLightTemp: 4000
+        nightLightTemp: 4000,
+        monitorScales: ({})
     })
     property var saved: ({})
     property var trial: ({})
@@ -58,6 +59,7 @@ QtObject {
     readonly property int cursorSize: Math.max(16, Math.min(48, Math.round(Number(val("cursorSize")))))
     readonly property bool nightLight: val("nightLight") === true
     readonly property int nightLightTemp: Math.max(2000, Math.min(6500, Math.round(Number(val("nightLightTemp")))))
+    readonly property var monitorScales: val("monitorScales") || ({})
 
     function val(key) {
         if (trial[key] !== undefined) return trial[key]

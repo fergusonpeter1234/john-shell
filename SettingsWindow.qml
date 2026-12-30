@@ -431,6 +431,7 @@ FloatingWindow {
         property string readout: ""
         readonly property bool isActive: win.activeSlider === sliderId
         signal moved(real v)
+        signal committed(real v)
 
         Layout.fillWidth: true
         implicitHeight: 58
@@ -506,7 +507,10 @@ FloatingWindow {
                     }
                     onPressed: m => { win.activeSlider = sCard.sliderId; apply(m.x) }
                     onPositionChanged: m => { if (pressed) apply(m.x) }
-                    onReleased: if (win.activeSlider === sCard.sliderId) win.activeSlider = ""
+                    onReleased: {
+                        if (win.activeSlider === sCard.sliderId) win.activeSlider = ""
+                        sCard.committed(sCard.value)
+                    }
                     onCanceled: if (win.activeSlider === sCard.sliderId) win.activeSlider = ""
                 }
             }
@@ -1167,19 +1171,32 @@ FloatingWindow {
 
                             Repeater {
                                 model: win.monitors
-                                CardRow {
+                                ColumnLayout {
+                                    id: monGroup
                                     required property var modelData
-                                    Text { text: "\uF108"; font.family: Theme.fontFamily; font.pixelSize: 16; color: win.uiAccent }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true; spacing: 2
-                                        Text { text: modelData.description || modelData.name; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText; elide: Text.ElideRight; Layout.fillWidth: true }
-                                        Text { text: modelData.name + "  ·  " + modelData.width + "×" + modelData.height + " @ " + Math.round(modelData.refreshRate) + " Hz"; font.family: Theme.fontFamily; font.pixelSize: 11; color: win.uiTextDim }
+                                    property real pendingScale: {
+                                        const saved = (Config.monitorScales || ({}))[modelData.name]
+                                        return saved ? Number(saved) : (Math.round((modelData.scale || 1.0) * 20) / 20)
                                     }
-                                    SegChoice {
-                                        options: [{ value: 1.0, label: "100%" }, { value: 1.25, label: "125%" }, { value: 1.5, label: "150%" }]
-                                        value: Math.round((modelData.scale || 1.0) * 100) / 100
-                                        onPicked: s => {
-                                            Compositor.setMonitorScale(modelData.name, s)
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    SliderCard {
+                                        sliderId: "monScale_" + monGroup.modelData.name
+                                        label: monGroup.modelData.name + " Scale"
+                                        desc: (monGroup.modelData.description || monGroup.modelData.name) + " · " + monGroup.modelData.width + "×" + monGroup.modelData.height + " @ " + Math.round(monGroup.modelData.refreshRate) + " Hz (applies on release)"
+                                        value: monGroup.pendingScale
+                                        minVal: 0.5; maxVal: 2.5
+                                        readout: Math.round(monGroup.pendingScale * 100) + "%"
+                                        onMoved: v => {
+                                            monGroup.pendingScale = Math.round(v * 20) / 20
+                                        }
+                                        onCommitted: v => {
+                                            const s = Math.round(monGroup.pendingScale * 20) / 20
+                                            const next = Object.assign({}, Config.monitorScales || ({}))
+                                            next[monGroup.modelData.name] = s
+                                            Config.preview("monitorScales", next)
+                                            Compositor.setMonitorScale(monGroup.modelData.name, s)
                                             scanMonitors.running = true
                                         }
                                     }
