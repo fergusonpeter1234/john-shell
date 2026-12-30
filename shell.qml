@@ -126,6 +126,7 @@ PanelWindow {
     SetupWizard {
         id: setupWiz
         wifi: wifiState
+        hasBattery: stats.hasBattery
         onWallpaperPicked: path => bar.setWallpaper(path)
     }
 
