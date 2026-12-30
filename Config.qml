@@ -8,7 +8,7 @@ QtObject {
     id: root
 
     property var defaults: ({
-        barOpacity: 0.24,
+        barOpacity: 0.34,
         barBlur: true,
         panelOpacity: 0.52,
         scaleOffset: 1.0,
@@ -24,7 +24,7 @@ QtObject {
         blurEnabled: true,
         blurSize: 8,
         blurPasses: 4,
-        blurVibrancy: 0.17,
+        blurVibrancy: 0.98,
         dpi: 96,
         cursorTheme: "Adwaita",
         cursorSize: 24
