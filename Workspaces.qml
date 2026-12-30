@@ -19,13 +19,25 @@ Row {
     // workspaceId -> most recently focused window class
     property var wsClassMap: ({})
 
+    readonly property int activeWsId: Compositor.isHyprland
+        ? (Hyprland.focusedWorkspace?.id ?? 1)
+        : Compositor.activeWorkspace
+
+    // Base workspaces [1..count], plus a temporary trailing slot if activeWsId > count
+    readonly property var visibleWorkspaces: {
+        const arr = []
+        for (let i = 1; i <= root.count; i++) arr.push(i)
+        if (root.activeWsId > root.count) arr.push(root.activeWsId)
+        return arr
+    }
+
     function refreshClasses() {
         const best = {}
         const tops = Hyprland.toplevels.values
         for (let i = 0; i < tops.length; i++) {
             const t = tops[i]
             const wsId = t.workspace?.id ?? -1
-            if (wsId < 1 || wsId > root.count) continue
+            if (wsId < 1) continue
             const ipc = t.lastIpcObject
             const cls = (ipc?.class || ipc?.initialClass || t.wayland?.appId || "").trim()
             if (!cls) continue
@@ -103,15 +115,13 @@ Row {
     }
 
     Repeater {
-        model: root.count
+        model: root.visibleWorkspaces
 
         Rectangle {
             id: pill
-            required property int index
-            readonly property int wsId: index + 1
-            readonly property bool active: Compositor.isHyprland
-                ? ((Hyprland.focusedWorkspace?.id ?? -1) === wsId)
-                : (Compositor.activeWorkspace === wsId)
+            required property int modelData
+            readonly property int wsId: modelData
+            readonly property bool active: root.activeWsId === wsId
             readonly property string appClass: Compositor.isHyprland
                 ? (root.wsClassMap[wsId] ?? "")
                 : (Compositor.occupiedMap[String(wsId)] ?? "")

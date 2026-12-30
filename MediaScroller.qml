@@ -112,9 +112,20 @@ Item {
         }
     }
 
-    MouseArea {
+    Rectangle {
         anchors.fill: parent
         anchors.margins: -3
+        radius: 6
+        color: Qt.rgba(1, 1, 1, 0.12)
+        opacity: mediaMouse.containsMouse ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+    }
+
+    MouseArea {
+        id: mediaMouse
+        anchors.fill: parent
+        anchors.margins: -3
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => mouse.button === Qt.RightButton ? root.panelRequested() : root.media.toggle()

@@ -370,6 +370,12 @@ PanelWindow {
                     id: logoItem
                     width: bar.logoPx; height: bar.logoPx
                     anchors.verticalCenter: parent.verticalCenter
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (logoMouse.containsMouse || sysMenu.opened) ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
                     Text {
                         id: logoGlyph
                         anchors.centerIn: parent
@@ -406,6 +412,12 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: barCat.implicitWidth
                     implicitHeight: barCat.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: catMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
                     CpuCat {
                         id: barCat
                         cpu: stats.cpu
@@ -413,8 +425,10 @@ PanelWindow {
                         tint: stats.cpu > 80 ? Theme.colors.crit : stats.cpu > 50 ? Theme.colors.warn : Theme.colors.fg
                     }
                     MouseArea {
+                        id: catMouse
                         anchors.fill: parent
                         anchors.margins: -4
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: bar.togglePanel("cpu")
                     }
@@ -424,6 +438,13 @@ PanelWindow {
                     width: clockText.implicitWidth
                     height: clockText.implicitHeight
                     anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: clockMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
 
                     Text {
                         id: clockText
@@ -437,7 +458,9 @@ PanelWindow {
                     }
 
                     MouseArea {
+                        id: clockMouse
                         anchors.fill: parent; anchors.margins: -4
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: bar.togglePanel("calendar")
                     }
@@ -469,6 +492,12 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: wifiRow.implicitWidth
                     implicitHeight: wifiRow.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: wifiMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
                     Row {
                         id: wifiRow
                         spacing: bar.iconGap
@@ -490,7 +519,9 @@ PanelWindow {
                         }
                     }
                     MouseArea {
+                        id: wifiMouse
                         anchors.fill: parent; anchors.margins: -4
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: bar.togglePanel("wifi")
                     }
@@ -519,6 +550,12 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: volRow.implicitWidth
                     implicitHeight: volRow.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: volMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
                     Row {
                         id: volRow
                         spacing: bar.iconGap
@@ -536,8 +573,10 @@ PanelWindow {
                         }
                     }
                     MouseArea {
+                        id: volMouse
                         property real travel: 0
                         anchors.fill: parent; anchors.margins: -4
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onClicked: mouse => {
