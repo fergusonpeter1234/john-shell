@@ -254,15 +254,15 @@ PanelWindow {
     }
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: Math.max(barHeight, maxPanelHeight)
-    exclusiveZone: barHeight
+    implicitHeight: Math.max(barHeight + Config.barMarginTop + Config.barMarginBottom, maxPanelHeight + Config.barMarginTop)
+    exclusiveZone: barHeight + Config.barMarginTop + Config.barMarginBottom
     color: "transparent"
     WlrLayershell.namespace: "quickshell-lite"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: (bar.panelOpen || sysMenu.opened) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region { item: (bar.panelOpen || sysMenu.opened) ? fullHit : barHit }
-    Item { id: barHit; x: 0; y: 0; width: bar.width; height: bar.barHeight }
+    Item { id: barHit; x: Config.barMarginX; y: Config.barMarginTop; width: bar.width - Config.barMarginX * 2; height: bar.barHeight }
     Item { id: fullHit; anchors.fill: parent }
 
     MouseArea {
@@ -281,17 +281,18 @@ PanelWindow {
         function scale(): string { return bar.screenH + "px -> uiScale=" + bar.uiScale.toFixed(2) + " barHeight=" + bar.barHeight + " panelScale=" + bar.panelScale.toFixed(2) }
     }
 
-    // Morphing shape — flush Noctalia bar at morph=0, floating gentoolarp-shell rounded glass island at morph=1
+    // Morphing shape — flush or floating Noctalia bar at morph=0, gentoolarp-shell rounded glass island at morph=1
     Item {
         id: shape
         readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
         readonly property real targetRadius: bar.lastPanel === "media" ? 32 : 24
         readonly property real radius: Config.barRadius + (targetRadius - Config.barRadius) * Math.min(1, bar.morph)
+        readonly property real restWidth: Math.max(200, bar.width - Config.barMarginX * 2)
 
-        width: bar.width + (wSpring.value - bar.width) * bar.morph
+        width: restWidth + (wSpring.value - restWidth) * bar.morph
         height: bar.barHeight + (hSpring.value - bar.barHeight) * bar.morph
         x: (bar.width - width) / 2
-        y: 8 * Math.min(1, bar.morph)
+        y: Config.barMarginTop + (Math.max(8, Config.barMarginTop) - Config.barMarginTop) * Math.min(1, bar.morph)
         clip: true
 
         Rectangle {
@@ -402,7 +403,7 @@ PanelWindow {
         Item {
             id: barContent
             readonly property real shown: Math.max(0, 1 - bar.morph / 0.36)
-            width: bar.width
+            width: shape.restWidth
             height: bar.barHeight
             anchors.horizontalCenter: parent.horizontalCenter
             scale: 0.97 + 0.03 * shown
@@ -667,7 +668,7 @@ PanelWindow {
     SystemMenu {
         id: sysMenu
         anchors.fill: parent
-        topY: bar.barHeight + 8
+        topY: Config.barMarginTop + bar.barHeight + 8
         fontFamily: Theme.fontFamily
         onSystemInfo: bar.openSysInfo()
         onAppMenu: Quickshell.execDetached(["fuzzel"])

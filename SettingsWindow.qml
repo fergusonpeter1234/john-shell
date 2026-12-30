@@ -840,6 +840,33 @@ FloatingWindow {
                                 readout: Config.barRadius + " px"
                                 onMoved: v => Config.preview("barRadius", Math.round(v))
                             }
+                            SliderCard {
+                                sliderId: "marginTop"
+                                label: "Bar Top Margin"
+                                desc: "Gap above bar (float off top)"
+                                value: Config.barMarginTop
+                                minVal: 0; maxVal: 24
+                                readout: Config.barMarginTop + " px"
+                                onMoved: v => Config.preview("barMarginTop", Math.round(v))
+                            }
+                            SliderCard {
+                                sliderId: "marginBottom"
+                                label: "Bar Bottom Margin"
+                                desc: "Gap below bar before windows"
+                                value: Config.barMarginBottom
+                                minVal: 0; maxVal: 24
+                                readout: Config.barMarginBottom + " px"
+                                onMoved: v => Config.preview("barMarginBottom", Math.round(v))
+                            }
+                            SliderCard {
+                                sliderId: "marginX"
+                                label: "Bar Side Margin"
+                                desc: "Left & right inset when floating"
+                                value: Config.barMarginX
+                                minVal: 0; maxVal: 32
+                                readout: Config.barMarginX + " px"
+                                onMoved: v => Config.preview("barMarginX", Math.round(v))
+                            }
                             CardRow {
                                 Text { Layout.fillWidth: true; text: "24-hour clock"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.clock24h; onToggled: Config.preview("clock24h", !Config.clock24h) }

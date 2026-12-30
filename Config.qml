@@ -13,6 +13,9 @@ QtObject {
         panelOpacity: 0.52,
         scaleOffset: 1.0,
         barRadius: 0,
+        barMarginTop: 0,
+        barMarginBottom: 0,
+        barMarginX: 0,
         widgetSpacing: 12,
         iconGap: 6,
         workspaces: 9,
@@ -42,6 +45,9 @@ QtObject {
     readonly property real panelOpacity: Number(val("panelOpacity"))
     readonly property real scaleOffset: Number(val("scaleOffset"))
     readonly property int barRadius: Math.round(Number(val("barRadius")))
+    readonly property int barMarginTop: Math.max(0, Math.min(32, Math.round(Number(val("barMarginTop")))))
+    readonly property int barMarginBottom: Math.max(0, Math.min(32, Math.round(Number(val("barMarginBottom")))))
+    readonly property int barMarginX: Math.max(0, Math.min(48, Math.round(Number(val("barMarginX")))))
     readonly property int widgetSpacing: Math.round(Number(val("widgetSpacing")))
     readonly property int iconGap: Math.round(Number(val("iconGap")))
     readonly property int workspaces: Math.max(1, Math.min(10, Math.round(Number(val("workspaces")))))
