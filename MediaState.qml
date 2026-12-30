@@ -10,13 +10,21 @@ Scope {
 
     readonly property var playingPlayer: Mpris.players.values.find(p => p.isPlaying) ?? null
     property var lastPlayer: null
-    onPlayingPlayerChanged: if (playingPlayer) lastPlayer = playingPlayer
+    property var forcedPlayer: null
+    onPlayingPlayerChanged: if (playingPlayer) { lastPlayer = playingPlayer; if (!Mpris.players.values.includes(forcedPlayer)) forcedPlayer = null }
 
-    readonly property var player: playingPlayer
-        ?? (Mpris.players.values.includes(lastPlayer) ? lastPlayer : null)
-        ?? Mpris.players.values.find(p => p.trackArtUrl && p.trackArtUrl !== "")
-        ?? Mpris.players.values[0]
-        ?? null
+    readonly property var player: (forcedPlayer && Mpris.players.values.includes(forcedPlayer))
+        ? forcedPlayer
+        : playingPlayer
+          ?? (Mpris.players.values.includes(lastPlayer) ? lastPlayer : null)
+          ?? Mpris.players.values.find(p => p.trackArtUrl && p.trackArtUrl !== "")
+          ?? Mpris.players.values[0]
+          ?? null
+
+    function selectPlayer(p) {
+        forcedPlayer = p
+        lastPlayer = p
+    }
 
     readonly property bool active: player !== null && title !== ""
     readonly property bool playing: player?.isPlaying ?? false
