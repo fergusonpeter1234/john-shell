@@ -16,6 +16,7 @@ QtObject {
         widgetSpacing: 12,
         iconGap: 6,
         workspaces: 9,
+        workspaceStyle: "active-icon",
         clock24h: false,
         showCat: true,
         showMedia: true,
@@ -38,6 +39,7 @@ QtObject {
     readonly property int widgetSpacing: Math.round(Number(val("widgetSpacing")))
     readonly property int iconGap: Math.round(Number(val("iconGap")))
     readonly property int workspaces: Math.max(1, Math.min(10, Math.round(Number(val("workspaces")))))
+    readonly property string workspaceStyle: String(val("workspaceStyle") || "active-icon")
     readonly property bool clock24h: val("clock24h") === true
     readonly property bool showCat: val("showCat") !== false
     readonly property bool showMedia: val("showMedia") !== false

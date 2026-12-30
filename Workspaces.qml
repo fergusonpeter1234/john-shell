@@ -2,19 +2,20 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Noctalia-style pill workspaces with live active-window app icons per workspace.
-// Empty workspaces show a clean dot/pill with no icon; occupied workspaces show the
-// icon of the currently focused (or most recently focused) window on that workspace,
-// updating immediately as you switch windows within the workspace.
+// Customizable workspace widget supporting two styles (Config.workspaceStyle):
+//   - "pills": classic minimal Noctalia focus_hint pills (no icons)
+//   - "active-icon": inactive workspaces stay as minimal pills; ONLY the active workspace
+//     expands to show the focused window's icon + small workspace number (updates live).
 Row {
     id: root
 
     property int count: 9
     property real uiScale: 1.0
+    property string style: Config.workspaceStyle
 
     spacing: Math.round(5 * uiScale)
 
-    // Map of workspaceId -> most recently focused window class (refreshed live on Hyprland events)
+    // workspaceId -> most recently focused window class
     property var wsClassMap: ({})
 
     function refreshClasses() {
@@ -109,52 +110,74 @@ Row {
             readonly property bool active: (Hyprland.focusedWorkspace?.id ?? -1) === wsId
             readonly property string appClass: root.wsClassMap[wsId] ?? ""
             readonly property bool occupied: appClass !== ""
-            readonly property string iconSource: occupied ? root.resolveIconSource(appClass) : ""
+            readonly property bool showActiveBadge: root.style === "active-icon" && active && occupied
+            readonly property string iconSource: showActiveBadge ? root.resolveIconSource(appClass) : ""
 
             anchors.verticalCenter: parent.verticalCenter
-            height: occupied ? Math.round(18 * root.uiScale) : Math.max(6, Math.round(7 * root.uiScale))
-            width: occupied
-                ? Math.round((active ? 28 : 22) * root.uiScale)
-                : Math.round((active ? 19 : 7) * root.uiScale)
-            radius: occupied ? Math.round(6 * root.uiScale) : height / 2
-            color: active
-                ? (occupied ? Qt.rgba(Qt.color(Theme.colors.accent).r, Qt.color(Theme.colors.accent).g, Qt.color(Theme.colors.accent).b, 0.35) : Theme.colors.accent)
-                : occupied
-                  ? Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.12)
-                  : Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.24)
-            border.width: (occupied && active) ? 1 : 0
+            height: showActiveBadge ? Math.round(18 * root.uiScale) : Math.max(5, Math.round(7 * root.uiScale))
+            width: showActiveBadge
+                ? (badgeRow.implicitWidth + Math.round(10 * root.uiScale))
+                : Math.round((active ? 19 : (occupied ? 10.5 : 7)) * root.uiScale)
+            radius: showActiveBadge ? Math.round(6 * root.uiScale) : height / 2
+            color: showActiveBadge
+                ? Qt.rgba(Qt.color(Theme.colors.accent).r, Qt.color(Theme.colors.accent).g, Qt.color(Theme.colors.accent).b, 0.32)
+                : active
+                  ? Theme.colors.accent
+                  : occupied
+                    ? Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.52)
+                    : Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.22)
+            border.width: showActiveBadge ? 1 : 0
             border.color: Theme.colors.accent
 
             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 160 } }
 
-            Image {
-                id: appImg
-                visible: pill.occupied && pill.iconSource !== "" && status === Image.Ready
+            Row {
+                id: badgeRow
+                visible: pill.showActiveBadge
                 anchors.centerIn: parent
-                width: Math.round(13 * root.uiScale)
-                height: width
-                source: pill.iconSource
-                sourceSize.width: 32
-                sourceSize.height: 32
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                opacity: pill.active ? 1.0 : 0.78
-            }
+                spacing: Math.round(4 * root.uiScale)
 
-            Text {
-                visible: pill.occupied && !appImg.visible
-                anchors.centerIn: parent
-                text: root.fallbackGlyph(pill.appClass)
-                font.family: Theme.fontFamily
-                font.pixelSize: Math.round(11 * root.uiScale)
-                color: pill.active ? Theme.colors.fg : Theme.colors.muted
+                Item {
+                    width: Math.round(12 * root.uiScale)
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Image {
+                        id: appImg
+                        visible: pill.iconSource !== "" && status === Image.Ready
+                        anchors.fill: parent
+                        source: pill.iconSource
+                        sourceSize.width: 32
+                        sourceSize.height: 32
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+
+                    Text {
+                        visible: !appImg.visible
+                        anchors.centerIn: parent
+                        text: root.fallbackGlyph(pill.appClass)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.round(10 * root.uiScale)
+                        color: Theme.colors.fg
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: String(pill.wsId)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(9 * root.uiScale)
+                    font.weight: Font.DemiBold
+                    color: Theme.colors.fg
+                }
             }
 
             MouseArea {
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -4
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch("workspace " + pill.wsId)
             }

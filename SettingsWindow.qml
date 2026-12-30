@@ -646,6 +646,18 @@ PanelWindow {
                                 readout: String(Config.workspaces)
                                 onMoved: v => Config.preview("workspaces", Math.round(v))
                             }
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Workspace style"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Default pills or active app icon + number"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                SegChoice {
+                                    options: [{ value: "pills", label: "Pills" }, { value: "active-icon", label: "Active Icon" }]
+                                    value: Config.workspaceStyle
+                                    onPicked: v => Config.preview("workspaceStyle", v)
+                                }
+                            }
                             SliderCard {
                                 sliderId: "radius"
                                 label: "Bar Radius"
