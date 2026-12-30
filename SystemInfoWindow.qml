@@ -5,11 +5,20 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Floating centered frosted-glass "About this System" window replicating gentoolarp-shell's
-// SystemInfo.qml: bobbing distro emblem over a soft accent glow, distro name/version/website,
-// right-aligned Software / Hardware / System fact rows from scripts/sysinfo.py, and Copy button.
-PanelWindow {
+// FloatingWindow "About this System" with native Hyprland window blur (exact gentoolarp-shell look).
+FloatingWindow {
     id: win
+
+    title: "About this System"
+    implicitWidth: 600
+    implicitHeight: Math.min(720, Math.max(460, body.implicitHeight + 52))
+    minimumSize: Qt.size(480, 400)
+    color: "transparent"
+    visible: opened
+
+    onClosed: {
+        if (opened) opened = false
+    }
 
     property bool opened: false
     property var facts: null
@@ -63,41 +72,19 @@ PanelWindow {
         }
     }
 
-    visible: opened || fadeAnim.running
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    exclusiveZone: -1
-    WlrLayershell.namespace: "quickshell-lite-settings"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-    MouseArea { anchors.fill: parent; onPressed: win.close() }
-
     Rectangle {
         id: card
-        width: Math.min(win.width - 64, 600)
-        height: Math.min(win.height - 80, body.implicitHeight + 52)
-        anchors.centerIn: parent
-        radius: 18
+        anchors.fill: parent
         clip: true
         gradient: Gradient {
             GradientStop { position: 0.0; color: win.mix(win.uiGlassThin, Qt.rgba(win.uiAccentDeep.r, win.uiAccentDeep.g, win.uiAccentDeep.b, 0.5), 0.35) }
             GradientStop { position: 0.55; color: win.uiGlassThin }
         }
-        border.width: 1
-        border.color: Qt.rgba(win.uiText.r, win.uiText.g, win.uiText.b, 0.14)
-        opacity: win.opened ? 1.0 : 0.0
-        scale: win.opened ? 1.0 : 0.94
-
-        Behavior on opacity { NumberAnimation { id: fadeAnim; duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) { win.close(); event.accepted = true }
             else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier)) { win.copyText(); event.accepted = true }
         }
-
-        MouseArea { anchors.fill: parent }
 
         Flickable {
             anchors.fill: parent

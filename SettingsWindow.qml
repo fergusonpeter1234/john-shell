@@ -6,11 +6,22 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Full-size centered floating frosted-glass Settings window replicating gentoolarp-shell's
-// exact glassThin gradient, MultiEffect accent glow, sidebar pill tabs, card rows,
-// thumbnail theme grid, Windows tiling tab, and live bar preview on slider drag.
-PanelWindow {
+// Full-size centered FloatingWindow replicating gentoolarp-shell's settings.qml:
+// native Hyprland window blur (no transparent sharp text bleed-through!), glassThin gradient,
+// MultiEffect accent glow, sidebar pill tabs, card rows, and live bar preview.
+FloatingWindow {
     id: win
+
+    title: "Shell Settings"
+    implicitWidth: 980
+    implicitHeight: 660
+    minimumSize: Qt.size(760, 500)
+    color: "transparent"
+    visible: opened
+
+    onClosed: {
+        if (opened) cancelAndClose()
+    }
 
     required property var wifi
     property int volume: 0
@@ -72,19 +83,7 @@ PanelWindow {
         dismissed()
     }
 
-    visible: opened || fade.running
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    exclusiveZone: -1
-    WlrLayershell.namespace: "quickshell-lite-settings"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-    // Native Hyprland layer_rule blurs quickshell-lite-settings wherever alpha > 0.08
-    MouseArea {
-        anchors.fill: parent
-        onPressed: win.cancelAndClose()
-    }
+    // Native Hyprland window blur applies automatically to FloatingWindow!
 
     FileDialog {
         id: wallFileDialog
@@ -427,14 +426,10 @@ PanelWindow {
         }
     }
 
-    // ── Centered Floating Window Card (exact gentoolarp-shell glassThin gradient!) ──
+    // ── Full-Window Card (exact gentoolarp-shell glassThin gradient on FloatingWindow!) ──
     Rectangle {
         id: card
-        width: Math.min(win.width - 64, 960)
-        height: Math.min(win.height - 96, 640)
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 16
-        radius: 18
+        anchors.fill: parent
         clip: true
         gradient: Gradient {
             GradientStop {
@@ -450,16 +445,8 @@ PanelWindow {
                     : win.uiGlassThin
             }
         }
-        border.width: 1
-        border.color: win.alpha(win.uiText, win.previewing ? 0.05 : 0.14)
-        opacity: win.opened ? 1.0 : 0.0
-        scale: win.opened ? 1.0 : 0.96
-
-        Behavior on opacity { NumberAnimation { id: fade; duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         Keys.onEscapePressed: win.cancelAndClose()
-        MouseArea { anchors.fill: parent }
 
         RowLayout {
             anchors.fill: parent
