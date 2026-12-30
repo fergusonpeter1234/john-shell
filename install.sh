@@ -85,9 +85,18 @@ current_shell() {
 }
 
 stop_lite() {
-    pkill -f "qs.*quickshell-lite/[s]hell\.qml" 2>/dev/null || true
-    pkill -f "qs.*quickshell-lite/[w]allpaper\.qml" 2>/dev/null || true
+    pkill -f "(qs|quickshell).*quickshell-lite/[s]hell\.qml" 2>/dev/null || true
+    pkill -f "(qs|quickshell).*quickshell-lite/[w]allpaper\.qml" 2>/dev/null || true
     pkill -f "mpvpaper.*quickshell-lite-mpv\.sock" 2>/dev/null || true
+    for _ in {1..20}; do
+        if ! pgrep -f "(qs|quickshell).*quickshell-lite/[s]hell\.qml" >/dev/null 2>&1 \
+           && ! pgrep -f "(qs|quickshell).*quickshell-lite/[w]allpaper\.qml" >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 0.1
+    done
+    pkill -9 -f "(qs|quickshell).*quickshell-lite/[s]hell\.qml" 2>/dev/null || true
+    pkill -9 -f "(qs|quickshell).*quickshell-lite/[w]allpaper\.qml" 2>/dev/null || true
 }
 
 start_lite() {

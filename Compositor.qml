@@ -45,7 +45,7 @@ QtObject {
             "blur_params_brightness=0.9",
             "blur_params_contrast=0.9",
             "blur_params_saturation=" + satVal,
-            "sloppyfocus=" + (_followMouse === 1 ? 1 : 0),
+            "sloppy_focus=" + (_followMouse === 1 ? 1 : 0),
             "cursor_theme=" + (_cursorTheme || "Adwaita"),
             "cursor_size=" + Math.max(12, Math.min(64, Math.round(_cursorSize || 24)))
         ].join("\\n") + "\\n"
@@ -143,7 +143,7 @@ QtObject {
             const acc = accentHex.replace(/^#/, "").slice(-6).toLowerCase()
             const bg = bgHex.replace(/^#/, "").slice(-6).toLowerCase()
             if (/^[0-9a-f]{6}$/.test(acc) && /^[0-9a-f]{6}$/.test(bg)) {
-                const conf = "focuscolor=0x" + acc + "ff\nbordercolor=0x" + bg + "ff\n"
+                const conf = "focus_color=0x" + acc + "ff\nborder_color=0x" + bg + "ff\n"
                 Quickshell.execDetached([
                     "sh", "-c",
                     "mkdir -p \"$HOME/.config/mango\" && printf '%s' \"$1\" > \"$HOME/.config/mango/quickshell-lite-colors.conf\" && (command -v mmsg >/dev/null && (mmsg -s -d reload_config 2>/dev/null || mmsg -d reload_config 2>/dev/null) || true)",

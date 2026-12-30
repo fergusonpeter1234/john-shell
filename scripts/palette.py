@@ -126,8 +126,8 @@ def apply_compositor_colors(palette: dict) -> None:
         acc_hex = palette["accent"].lstrip("#")[-6:].lower()
         bg_hex = palette["bg"].lstrip("#")[-6:].lower()
         (mango_dir / "quickshell-lite-colors.conf").write_text(
-            f"focuscolor=0x{acc_hex}ff\n"
-            f"bordercolor=0x{bg_hex}ff\n"
+            f"focus_color=0x{acc_hex}ff\n"
+            f"border_color=0x{bg_hex}ff\n"
         )
         if in_mango:
             if subprocess.run(["mmsg", "-s", "-d", "reload_config"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
