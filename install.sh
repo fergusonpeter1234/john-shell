@@ -144,36 +144,16 @@ if [[ "$LAUNCH" -eq 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
     "$SWITCH_BIN" start
 fi
 
-# Post-install prompt for MangoWC optional helper packages
+# Post-install notice for MangoWC optional helper packages (distro-agnostic)
 if command -v mango >/dev/null 2>&1 || [[ -d "$HOME/.config/mango" ]]; then
     MANGO_MISSING=()
     command -v mmsg >/dev/null 2>&1 || MANGO_MISSING+=("mmsg")
     command -v wlr-randr >/dev/null 2>&1 || MANGO_MISSING+=("wlr-randr")
     if (( ${#MANGO_MISSING[@]} > 0 )); then
         echo ""
-        echo "==> MangoWC optional packages not yet installed: ${MANGO_MISSING[*]}"
-        echo "    Benefits:"
+        echo "==> MangoWC optional packages not found: ${MANGO_MISSING[*]}"
+        echo "    Install them with your distro's package manager for full MangoWC integration:"
         echo "      • mmsg      — live workspace badges, active app icons, and instant blur/color config reload"
         echo "      • wlr-randr — live screen detection and display scaling in Settings"
-        read -rp "    Would you like to install ${MANGO_MISSING[*]} now? [Y/n] " MANGO_ANS || MANGO_ANS="n"
-        if [[ -z "$MANGO_ANS" || "$MANGO_ANS" =~ ^[Yy]$ ]]; then
-            for pkg in "${MANGO_MISSING[@]}"; do
-                if [[ "$pkg" == "wlr-randr" ]]; then
-                    if command -v pacman >/dev/null 2>&1; then
-                        sudo pacman -S --needed wlr-randr || true
-                    else
-                        echo "    Please install wlr-randr with your distro's package manager."
-                    fi
-                elif [[ "$pkg" == "mmsg" ]]; then
-                    if command -v yay >/dev/null 2>&1; then
-                        yay -S --needed mangowc-git || true
-                    elif command -v paru >/dev/null 2>&1; then
-                        paru -S --needed mangowc-git || true
-                    else
-                        echo "    Install mmsg (bundled with MangoWC) from your AUR helper or MangoWC build."
-                    fi
-                fi
-            done
-        fi
     fi
 fi

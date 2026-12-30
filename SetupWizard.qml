@@ -109,22 +109,6 @@ Scope {
         pageAnim.restart()
     }
 
-    function installMangoTools() {
-        const missing = []
-        if (!hasWlrRandr) missing.push("wlr-randr")
-        if (!hasMmsg) missing.push("mmsg")
-        if (missing.length === 0) return
-        const cmd = "echo '=== Installing MangoWC helpers for quickshell-lite ==='; "
-            + (!hasWlrRandr ? "if command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed wlr-randr; fi; " : "")
-            + (!hasMmsg ? "if command -v yay >/dev/null 2>&1; then yay -S --needed mangowc-git; elif command -v paru >/dev/null 2>&1; then paru -S --needed mangowc-git; else echo 'Install mmsg (bundled with MangoWC) from your AUR helper or MangoWC build.'; fi; " : "")
-            + "echo ''; read -rp 'Done. Press Enter to close...'"
-        Quickshell.execDetached([
-            "sh", "-c",
-            "TERM_BIN=\"${TERMINAL:-foot}\"; command -v \"$TERM_BIN\" >/dev/null 2>&1 || TERM_BIN=foot; \"$TERM_BIN\" -e bash -c \"$1\"",
-            "mango-install", cmd
-        ])
-    }
-
     function startDocked() {
         Compositor.focusEmptyWorkspace()
         stageMode = "side"
@@ -731,23 +715,15 @@ Scope {
                                             Layout.fillWidth: true
                                             wrapMode: Text.WordWrap
                                             font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiTextDim
-                                            text: (!wiz.hasMmsg ? "• mmsg — live workspace badges, active app icons, and instant blur & color reload.\n" : "")
+                                            text: "Install with your distro's package manager for full MangoWC support:\n"
+                                                + (!wiz.hasMmsg ? "• mmsg — live workspace badges, active app icons, and instant blur & color reload.\n" : "")
                                                 + (!wiz.hasWlrRandr ? "• wlr-randr — live screen detection and display scaling in Settings." : "")
                                         }
-                                        Row {
-                                            spacing: 8
-                                            Rectangle {
-                                                width: instLbl.implicitWidth + 24; height: 28; radius: 14
-                                                color: wiz.uiAccent
-                                                Text { id: instLbl; anchors.centerIn: parent; text: "Install missing"; font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: Qt.darker(wiz.uiAccent, 3.2) }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wiz.installMangoTools() }
-                                            }
-                                            Rectangle {
-                                                width: chkLbl.implicitWidth + 20; height: 28; radius: 14
-                                                color: wiz.alpha(wiz.uiText, 0.10)
-                                                Text { id: chkLbl; anchors.centerIn: parent; text: "Re-check"; font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiText }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: checkMangoTools.running = true }
-                                            }
+                                        Rectangle {
+                                            width: chkLbl.implicitWidth + 20; height: 28; radius: 14
+                                            color: wiz.alpha(wiz.uiText, 0.10)
+                                            Text { id: chkLbl; anchors.centerIn: parent; text: "Re-check"; font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiText }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: checkMangoTools.running = true }
                                         }
                                     }
                                 }
