@@ -21,6 +21,7 @@ Item {
     signal appMenu()
     signal openSettings()
     signal lockScreen()
+    signal powerAction(string action)
 
     readonly property Item panel: area
     readonly property real shown: openness.value
@@ -101,7 +102,7 @@ Item {
         }
         armed = ""
         close()
-        if (a.id === "poweroff" || a.id === "reboot") run(["sh", "-c", powerScript, "sh", a.id])
+        if (a.id === "poweroff" || a.id === "reboot") powerAction(a.id)
         else if (a.id === "logout") Compositor.logout()
     }
 

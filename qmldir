@@ -25,4 +25,5 @@ SettingsWindow 1.0 SettingsWindow.qml
 SetupWizard 1.0 SetupWizard.qml
 SystemMenu 1.0 SystemMenu.qml
 SystemInfoWindow 1.0 SystemInfoWindow.qml
+PowerVortex 1.0 PowerVortex.qml
 CpuPanel 1.0 CpuPanel.qml

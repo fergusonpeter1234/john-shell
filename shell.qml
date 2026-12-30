@@ -87,12 +87,22 @@ PanelWindow {
         ])
     }
 
+    function triggerPowerVortex(action) {
+        activePanel = ""
+        sysMenu.close()
+        vortexLoader.active = true
+        Qt.callLater(() => {
+            if (vortexLoader.item) vortexLoader.item.trigger(action)
+        })
+    }
+
     function togglePanel(name) {
         if (name === "settings") { openSettings(0); return }
         if (name === "wallpapers") { openSettings(1); return }
         if (name === "setup") { openSetup(); return }
         if (name === "sysinfo") { openSysInfo(); return }
         if (name === "lock") { lockScreen(); return }
+        if (name === "vortex-test") { triggerPowerVortex("preview"); return }
         if (name === "menu") {
             activePanel = ""
             sysMenu.toggle(logoItem.mapToItem(null, logoItem.width / 2, 0).x)
@@ -192,6 +202,13 @@ PanelWindow {
         id: sysInfoLoader
         SystemInfoWindow {
             onOpenedChanged: if (!opened) Qt.callLater(() => sysInfoLoader.active = false)
+        }
+    }
+
+    LazyLoader {
+        id: vortexLoader
+        PowerVortex {
+            onFinished: Qt.callLater(() => vortexLoader.active = false)
         }
     }
 
@@ -674,5 +691,6 @@ PanelWindow {
         onAppMenu: Quickshell.execDetached(["fuzzel"])
         onOpenSettings: bar.openSettings(0)
         onLockScreen: bar.lockScreen()
+        onPowerAction: act => bar.triggerPowerVortex(act)
     }
 }
