@@ -1,0 +1,19 @@
+singleton Theme 1.0 Theme.qml
+singleton Config 1.0 Config.qml
+Spring 1.0 Spring.qml
+SystemStats 1.0 SystemStats.qml
+MediaState 1.0 MediaState.qml
+WifiState 1.0 WifiState.qml
+BrightnessState 1.0 BrightnessState.qml
+Workspaces 1.0 Workspaces.qml
+CpuCat 1.0 CpuCat.qml
+MediaScroller 1.0 MediaScroller.qml
+WifiPanel 1.0 WifiPanel.qml
+CalendarPanel 1.0 CalendarPanel.qml
+MediaPanel 1.0 MediaPanel.qml
+WallpaperPanel 1.0 WallpaperPanel.qml
+LauncherPanel 1.0 LauncherPanel.qml
+VolumePanel 1.0 VolumePanel.qml
+SettingsPanel 1.0 SettingsPanel.qml
+SettingsWindow 1.0 SettingsWindow.qml
+CpuPanel 1.0 CpuPanel.qml

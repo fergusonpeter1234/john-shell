@@ -1,0 +1,14 @@
+{
+  "bg": "#070e14",
+  "barGlass": "#2d6f9c",
+  "surface": "#131c23",
+  "fg": "#eaeff4",
+  "muted": "#a1adb6",
+  "accent": "#598cb3",
+  "accentText": "#070e14",
+  "good": "#92cc93",
+  "warn": "#ebc669",
+  "crit": "#fe8a88",
+  "barOpacity": 0.24,
+  "panelOpacity": 0.52
+}

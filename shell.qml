@@ -1,0 +1,509 @@
+//@ pragma Env QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,
+//@ pragma Env QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=,
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=512
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Pipewire
+
+// Noctalia v5 replica bar with auto resolution scaling, gentoolarp-shell spring morph panels,
+// CPU cat, media scroller, Wi-Fi + Mullvad shield, volume slider, tabbed settings,
+// video wallpaper & live OKLCH + Hyprland color theming.
+PanelWindow {
+    id: bar
+
+    // ── Auto UI & bar scaling extrapolated from logical screen height ──
+    // baseScale depends ONLY on screen resolution so Settings panels & sliders NEVER
+    // resize under your cursor while dragging the Bar Scale slider.
+    readonly property real screenH: screen ? (screen.height / Math.max(1, screen.devicePixelRatio)) : 1200
+    readonly property real baseUiScale: Math.max(0.9, Math.min(1.8, Math.round((screenH / 1050) * 100) / 100))
+    readonly property real baseBarScale: baseUiScale / 0.8
+    readonly property real panelScale: Math.max(1.0, baseBarScale * 0.82)
+
+    readonly property real uiScale: baseUiScale * Config.scaleOffset
+    readonly property real barScale: uiScale / 0.8
+
+    readonly property int barHeight: Math.round(21 * barScale)
+    readonly property int barPad: Math.round(12 * barScale)
+    readonly property int widgetGap: Math.round(Config.widgetSpacing * barScale)
+    readonly property int iconGap: Math.round(Config.iconGap * barScale)
+    readonly property int fontPx: Math.round(11 * barScale)
+    readonly property int iconPx: Math.round(12 * barScale)
+    readonly property int logoPx: Math.round(15 * barScale)
+    readonly property int catPx: Math.round(17 * barScale)
+
+    readonly property string logoPath: "/home/john/Pictures/arch_linux.png"
+
+    property date currentTime: new Date()
+    property string activePanel: ""        // "", "menu", "wifi", "calendar", "media", "wallpapers", "volume", "settings"
+    property string lastPanel: "menu"
+    readonly property bool panelOpen: activePanel !== ""
+
+    // Audio (PipeWire)
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property bool sinkReady: sink !== null && sink.audio !== null
+    readonly property int volume: sinkReady ? Math.round(sink.audio.volume * 100) : 0
+    readonly property bool muted: sinkReady ? sink.audio.muted : false
+    PwObjectTracker { objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : [] }
+
+    function togglePanel(name) {
+        if (name === "settings") {
+            activePanel = ""
+            if (settingsWin.opened) settingsWin.cancelAndClose()
+            else settingsWin.open(0)
+            return
+        }
+        if (name === "wallpapers") {
+            activePanel = ""
+            settingsWin.open(1)
+            return
+        }
+        if (activePanel === name) { activePanel = ""; return }
+        const fresh = !panelOpen || morph < 0.01
+        lastPanel = name
+        activePanel = name
+        if (fresh) {
+            menuMix.snap(); wifiMix.snap(); calMix.snap(); mediaMix.snap(); wallMix.snap(); volMix.snap(); cpuMix.snap()
+            wSpring.snap(); hSpring.snap()
+        }
+        if (name === "menu") menuPanel.reset()
+        else if (name === "wifi") wifiPanel.reset()
+        else if (name === "calendar") calPanel.reset()
+        else if (name === "media") mediaPanel.reset()
+        else if (name === "volume") volumePanel.reset()
+        else if (name === "cpu") cpuPanel.reset()
+    }
+
+    function setVolume(val) {
+        if (!sinkReady) return
+        sink.audio.volume = Math.max(0, Math.min(1.5, val))
+        if (val > 0 && sink.audio.muted) sink.audio.muted = false
+    }
+
+    function nudgeVolume(steps) {
+        if (!sinkReady) return
+        setVolume(sink.audio.volume + steps * 0.05)
+    }
+
+    function toggleMute() {
+        if (sinkReady) sink.audio.muted = !sink.audio.muted
+    }
+
+    function setWallpaper(path) {
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$HOME/.cache/quickshell-lite\" && printf '%s\\n' \"$1\" > \"$HOME/.cache/quickshell-lite/wallpaper\" && qs -p \"$HOME/.config/quickshell-lite/wallpaper.qml\" ipc call wallpaper open \"$1\" >/dev/null 2>&1 || true",
+            "wp", path
+        ])
+    }
+
+    // State services
+    SystemStats { id: stats }
+    MediaState { id: mediaState }
+    WifiState { id: wifiState }
+
+    // Full-size centered floating Settings window (gentoolarp-shell style)
+    SettingsWindow {
+        id: settingsWin
+        wifi: wifiState
+        volume: bar.volume
+        muted: bar.muted
+        onWallpaperPicked: path => bar.setWallpaper(path)
+        onVolumeChangedByUser: val => bar.setVolume(val)
+        onMuteToggled: bar.toggleMute()
+    }
+
+    Timer {
+        interval: 1000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: bar.currentTime = new Date()
+    }
+
+    // Morph physics (from gentoolarp-shell)
+    Spring { id: morphSpring; target: bar.panelOpen ? 1 : 0; omega: 18; zeta: 0.78 }
+    readonly property real morph: Math.max(0, morphSpring.value)
+    readonly property real maxPanelHeight: Math.max(
+        menuPanel.implicitHeight,
+        wifiPanel.implicitHeight,
+        calPanel.implicitHeight,
+        mediaPanel.implicitHeight,
+        wallPanel.implicitHeight,
+        volumePanel.implicitHeight,
+        cpuPanel.implicitHeight
+    ) + 24
+
+    Spring {
+        id: wSpring; omega: 20; zeta: 0.88
+        target: bar.lastPanel === "wifi" ? wifiPanel.implicitWidth
+              : bar.lastPanel === "calendar" ? calPanel.implicitWidth
+              : bar.lastPanel === "media" ? mediaPanel.implicitWidth
+              : bar.lastPanel === "wallpapers" ? wallPanel.implicitWidth
+              : bar.lastPanel === "volume" ? volumePanel.implicitWidth
+              : bar.lastPanel === "cpu" ? cpuPanel.implicitWidth
+              : menuPanel.implicitWidth
+    }
+    Spring {
+        id: hSpring; omega: 20; zeta: 0.88
+        target: bar.lastPanel === "wifi" ? wifiPanel.implicitHeight
+              : bar.lastPanel === "calendar" ? calPanel.implicitHeight
+              : bar.lastPanel === "media" ? mediaPanel.implicitHeight
+              : bar.lastPanel === "wallpapers" ? wallPanel.implicitHeight
+              : bar.lastPanel === "volume" ? volumePanel.implicitHeight
+              : bar.lastPanel === "cpu" ? cpuPanel.implicitHeight
+              : menuPanel.implicitHeight
+    }
+
+    anchors { top: true; left: true; right: true }
+    implicitHeight: Math.max(barHeight, maxPanelHeight)
+    exclusiveZone: barHeight
+    color: "transparent"
+    WlrLayershell.namespace: "quickshell-lite"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: bar.panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    mask: Region { item: bar.panelOpen ? fullHit : barHit }
+    Item { id: barHit; x: 0; y: 0; width: bar.width; height: bar.barHeight }
+    Item { id: fullHit; anchors.fill: parent }
+
+    // Explicit Wayland blur region so Hyprland blurs strictly the bar / morphed panel
+    Region { id: blurReg; item: shape }
+    BackgroundEffect.blurRegion: Config.barBlur ? blurReg : null
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: bar.panelOpen
+        onPressed: bar.activePanel = ""
+    }
+
+    IpcHandler {
+        target: "shell"
+        function toggle(name: string): void { bar.togglePanel(name) }
+        function close(): void { bar.activePanel = "" }
+        function scale(): string { return bar.screenH + "px -> uiScale=" + bar.uiScale.toFixed(2) + " barHeight=" + bar.barHeight + " panelScale=" + bar.panelScale.toFixed(2) }
+    }
+
+    // Morphing shape (Noctalia flat edge-to-edge bar at morph=0, rounded panel at morph=1)
+    Rectangle {
+        id: shape
+        readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
+
+        width: bar.width + (wSpring.value - bar.width) * bar.morph
+        height: bar.barHeight + (hSpring.value - bar.barHeight) * bar.morph
+        x: (bar.width - width) / 2
+        y: 0
+        radius: Config.barRadius + (Math.round(11 * bar.panelScale) - Config.barRadius) * Math.min(1, bar.morph)
+        clip: true
+        color: {
+            const c = Qt.color(Theme.colors.barGlass ?? Theme.colors.bg)
+            const op = Config.barOpacity + (Config.panelOpacity - Config.barOpacity) * Math.min(1, bar.morph)
+            return Qt.rgba(c.r, c.g, c.b, op)
+        }
+        border.width: bar.morph > 0.05 ? 1 : 0
+        border.color: Qt.rgba(1, 1, 1, 0.22 * Math.min(1, bar.morph))
+
+        Behavior on color { ColorAnimation { duration: 180 } }
+
+        MouseArea { anchors.fill: parent; enabled: bar.panelOpen }
+
+        Spring { id: menuMix; target: bar.lastPanel === "menu" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: wifiMix; target: bar.lastPanel === "wifi" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: calMix; target: bar.lastPanel === "calendar" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: mediaMix; target: bar.lastPanel === "media" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: wallMix; target: bar.lastPanel === "wallpapers" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: volMix; target: bar.lastPanel === "volume" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: cpuMix; target: bar.lastPanel === "cpu" ? 1 : 0; omega: 22; zeta: 1 }
+
+        LauncherPanel {
+            id: menuPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * menuMix.value
+            visible: bar.morph > 0.01 && menuMix.value > 0.01
+            enabled: bar.activePanel === "menu"
+            onOpenWallpapers: bar.togglePanel("wallpapers")
+            onOpenSettings: bar.togglePanel("settings")
+            onDismissed: bar.activePanel = ""
+        }
+
+        WifiPanel {
+            id: wifiPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            wifi: wifiState
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * wifiMix.value
+            visible: bar.morph > 0.01 && wifiMix.value > 0.01
+            enabled: bar.activePanel === "wifi"
+            onDismissed: bar.activePanel = ""
+        }
+
+        CalendarPanel {
+            id: calPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            now: bar.currentTime
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * calMix.value
+            visible: bar.morph > 0.01 && calMix.value > 0.01
+            enabled: bar.activePanel === "calendar"
+            onDismissed: bar.activePanel = ""
+        }
+
+        MediaPanel {
+            id: mediaPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            media: mediaState
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * mediaMix.value
+            visible: bar.morph > 0.01 && mediaMix.value > 0.01
+            enabled: bar.activePanel === "media"
+            onDismissed: bar.activePanel = ""
+        }
+
+        WallpaperPanel {
+            id: wallPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            scale: (0.92 + 0.08 * bar.morph) * bar.panelScale
+            transformOrigin: Item.Top
+            opacity: shape.contentShown * wallMix.value
+            visible: bar.morph > 0.01 && wallMix.value > 0.01
+            enabled: bar.activePanel === "wallpapers"
+            onWallpaperPicked: path => bar.setWallpaper(path)
+            onDismissed: bar.activePanel = ""
+        }
+
+        VolumePanel {
+            id: volumePanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            volume: bar.volume
+            muted: bar.muted
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * volMix.value
+            visible: bar.morph > 0.01 && volMix.value > 0.01
+            enabled: bar.activePanel === "volume"
+            onVolumeChangedByUser: val => bar.setVolume(val)
+            onMuteToggled: bar.toggleMute()
+            onDismissed: bar.activePanel = ""
+        }
+
+        CpuPanel {
+            id: cpuPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            cpu: stats.cpu
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * cpuMix.value
+            visible: bar.morph > 0.01 && cpuMix.value > 0.01
+            enabled: bar.activePanel === "cpu"
+            onDismissed: bar.activePanel = ""
+        }
+
+        // ── Exact Noctalia v5 Bar Content ──
+        Item {
+            id: barContent
+            readonly property real shown: Math.max(0, 1 - bar.morph / 0.36)
+            width: bar.width
+            height: bar.barHeight
+            anchors.horizontalCenter: parent.horizontalCenter
+            scale: 0.97 + 0.03 * shown
+            opacity: shown
+            visible: shown > 0.01
+
+            // START: session (Arch logo) + workspaces (focus_hint pills)
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: bar.barPad
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: bar.widgetGap
+
+                Item {
+                    width: bar.logoPx; height: bar.logoPx
+                    anchors.verticalCenter: parent.verticalCenter
+                    Image {
+                        anchors.fill: parent
+                        source: "file://" + bar.logoPath
+                        sourceSize.width: bar.logoPx * 2
+                        sourceSize.height: bar.logoPx * 2
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+                    MouseArea {
+                        anchors.fill: parent; anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.togglePanel("menu")
+                    }
+                }
+
+                Workspaces {
+                    anchors.verticalCenter: parent.verticalCenter
+                    count: Config.workspaces
+                    uiScale: bar.barScale
+                }
+            }
+
+            // CENTER: cat + clock
+            Row {
+                anchors.centerIn: parent
+                spacing: bar.widgetGap
+
+                Item {
+                    visible: Config.showCat
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: barCat.implicitWidth
+                    implicitHeight: barCat.implicitHeight
+                    CpuCat {
+                        id: barCat
+                        cpu: stats.cpu
+                        catSize: bar.catPx
+                        tint: Theme.colors.muted
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.togglePanel("cpu")
+                    }
+                }
+
+                Item {
+                    width: clockText.implicitWidth
+                    height: clockText.implicitHeight
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Text {
+                        id: clockText
+                        text: Config.clock24h
+                            ? Qt.formatDateTime(bar.currentTime, "HH:mm | dddd, MMMM d")
+                            : (bar.currentTime.getHours() % 12 || 12) + ":" + Qt.formatDateTime(bar.currentTime, "mm AP | dddd, MMMM d")
+                        font.family: Theme.fontFamily
+                        font.pixelSize: bar.fontPx
+                        font.weight: Font.Medium
+                        color: Theme.colors.fg
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent; anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.togglePanel("calendar")
+                    }
+                }
+            }
+
+            // END: media, network (+ Mullvad shield), battery, volume
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: bar.barPad
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: bar.widgetGap
+
+                MediaScroller {
+                    visible: Config.showMedia && mediaState.active && mediaState.title !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    media: mediaState
+                    maxWidth: Math.round(140 * bar.barScale)
+                    scrollGap: Math.round(20 * bar.barScale)
+                    scrollSpeed: 36 * bar.barScale
+                    artSize: Math.round(14 * bar.barScale)
+                    fontSize: bar.fontPx
+                    iconGap: bar.iconGap
+                    onPanelRequested: bar.togglePanel("media")
+                }
+
+                // Network: white outline shield + SSID when Mullvad VPN is connected, wifi icon + SSID otherwise
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: wifiRow.implicitWidth
+                    implicitHeight: wifiRow.implicitHeight
+                    Row {
+                        id: wifiRow
+                        spacing: bar.iconGap
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: wifiState.vpnConnected ? String.fromCodePoint(0xF0498) : wifiState.icon
+                            font.family: Theme.fontFamily
+                            font.pixelSize: bar.iconPx
+                            color: wifiState.connected ? Theme.colors.fg : Theme.colors.muted
+                        }
+                        Text {
+                            visible: wifiState.connected && wifiState.ssid !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: wifiState.ssid
+                            font.family: Theme.fontFamily
+                            font.pixelSize: bar.fontPx
+                            font.weight: Font.Medium
+                            color: Theme.colors.fg
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent; anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.togglePanel("wifi")
+                    }
+                }
+
+                // Battery (flat, no glow)
+                Row {
+                    visible: Config.showBattery && stats.hasBattery
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: bar.iconGap
+                    readonly property color batColor: (stats.battery <= 15 && !stats.charging) ? Theme.colors.crit : stats.charging ? Theme.colors.good : Theme.colors.fg
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stats.charging ? "\uF0E7" : stats.battery >= 90 ? "\uF240" : stats.battery >= 65 ? "\uF241" : stats.battery >= 40 ? "\uF242" : stats.battery >= 15 ? "\uF243" : "\uF244"
+                        font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: parent.batColor
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stats.battery + "%"
+                        font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: parent.batColor
+                    }
+                }
+
+                // Volume (left-click morphs to slider panel, right-click mutes, scroll adjusts)
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: volRow.implicitWidth
+                    implicitHeight: volRow.implicitHeight
+                    Row {
+                        id: volRow
+                        spacing: bar.iconGap
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: bar.muted || bar.volume === 0 ? "\uF026" : bar.volume < 50 ? "\uF027" : "\uF028"
+                            font.family: Theme.fontFamily; font.pixelSize: bar.iconPx
+                            color: bar.muted ? Theme.colors.crit : Theme.colors.fg
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: bar.volume + "%"
+                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium
+                            color: bar.muted ? Theme.colors.muted : Theme.colors.fg
+                        }
+                    }
+                    MouseArea {
+                        property real travel: 0
+                        anchors.fill: parent; anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton) bar.toggleMute()
+                            else bar.togglePanel("volume")
+                        }
+                        onWheel: event => {
+                            travel += event.angleDelta.y
+                            const steps = travel > 0 ? Math.floor(travel / 120) : Math.ceil(travel / 120)
+                            travel -= steps * 120
+                            if (steps) bar.nudgeVolume(steps)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

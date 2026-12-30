@@ -1,0 +1,102 @@
+pragma Singleton
+import QtQuick
+import Quickshell.Io
+
+// Live-reloading user preferences for quickshell-lite (stored in config.json).
+// Supports staged `trial` edits for live bar preview with Save / Cancel / Reset.
+QtObject {
+    id: root
+
+    property var defaults: ({
+        barOpacity: 0.24,
+        barBlur: true,
+        panelOpacity: 0.52,
+        scaleOffset: 1.0,
+        barRadius: 0,
+        widgetSpacing: 12,
+        iconGap: 6,
+        workspaces: 9,
+        clock24h: false,
+        showCat: true,
+        showMedia: true,
+        showBattery: true,
+        blurEnabled: true,
+        blurSize: 8,
+        blurPasses: 4,
+        blurVibrancy: 0.17
+    })
+    property var saved: ({})
+    property var trial: ({})
+
+    readonly property bool hasTrial: Object.keys(trial).length > 0
+
+    readonly property real barOpacity: Number(val("barOpacity"))
+    readonly property bool barBlur: val("barBlur") !== false
+    readonly property real panelOpacity: Number(val("panelOpacity"))
+    readonly property real scaleOffset: Number(val("scaleOffset"))
+    readonly property int barRadius: Math.round(Number(val("barRadius")))
+    readonly property int widgetSpacing: Math.round(Number(val("widgetSpacing")))
+    readonly property int iconGap: Math.round(Number(val("iconGap")))
+    readonly property int workspaces: Math.max(1, Math.min(10, Math.round(Number(val("workspaces")))))
+    readonly property bool clock24h: val("clock24h") === true
+    readonly property bool showCat: val("showCat") !== false
+    readonly property bool showMedia: val("showMedia") !== false
+    readonly property bool showBattery: val("showBattery") !== false
+    readonly property bool blurEnabled: val("blurEnabled") !== false
+    readonly property int blurSize: Math.max(1, Math.min(20, Math.round(Number(val("blurSize")))))
+    readonly property int blurPasses: Math.max(1, Math.min(6, Math.round(Number(val("blurPasses")))))
+    readonly property real blurVibrancy: Math.max(0, Math.min(1, Number(val("blurVibrancy"))))
+
+    function val(key) {
+        if (trial[key] !== undefined) return trial[key]
+        return saved[key] !== undefined ? saved[key] : defaults[key]
+    }
+
+    function preview(key, value) {
+        const next = Object.assign({}, trial)
+        next[key] = value
+        trial = next
+    }
+
+    function commitTrial() {
+        if (!hasTrial) return
+        const next = Object.assign({}, saved, trial)
+        saved = next
+        trial = ({})
+        file.setText(JSON.stringify(next, null, 2) + "\n")
+    }
+
+    function discardTrial() {
+        trial = ({})
+    }
+
+    function set(key, value) {
+        const next = Object.assign({}, saved)
+        next[key] = value
+        saved = next
+        file.setText(JSON.stringify(next, null, 2) + "\n")
+    }
+
+    function resetAll() {
+        trial = ({})
+        saved = ({})
+        file.setText("{}\n")
+    }
+
+    property FileView file: FileView {
+        path: Qt.resolvedUrl("./config.json")
+        blockLoading: true
+        atomicWrites: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text() || "{}")
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) root.saved = parsed
+            } catch (e) {
+                console.warn("Config.qml:", e.message)
+            }
+        }
+    }
+}
