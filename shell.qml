@@ -428,7 +428,9 @@ PanelWindow {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: (logoMouse.containsMouse || sysMenu.opened) ? 1.0 : 0.0
+                        scale: logoMouse.pressed ? 0.85 : (logoMouse.containsMouse || sysMenu.opened) ? 1.15 : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Text {
                         id: logoGlyph
@@ -437,8 +439,8 @@ PanelWindow {
                         font.family: Theme.fontFamily
                         font.pixelSize: bar.logoPx
                         color: Theme.colors.fg
-                        scale: logoMouse.pressed ? 0.78 : (logoMouse.containsMouse || sysMenu.opened) ? 1.15 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+                        scale: logoMouse.pressed ? 0.82 : (logoMouse.containsMouse || sysMenu.opened) ? 1.2 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.8 } }
                     }
                     MouseArea {
                         id: logoMouse
@@ -470,13 +472,17 @@ PanelWindow {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: catMouse.containsMouse ? 1.0 : 0.0
+                        scale: catMouse.pressed ? 0.88 : catMouse.containsMouse ? 1.18 : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     CpuCat {
                         id: barCat
                         cpu: stats.cpu
                         catSize: bar.catPx
                         tint: stats.cpu > 80 ? Theme.colors.crit : stats.cpu > 50 ? Theme.colors.warn : Theme.colors.fg
+                        scale: catMouse.pressed ? 0.88 : catMouse.containsMouse ? 1.18 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     MouseArea {
                         id: catMouse
@@ -497,7 +503,9 @@ PanelWindow {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: clockMouse.containsMouse ? 1.0 : 0.0
+                        scale: clockMouse.pressed ? 0.94 : clockMouse.containsMouse ? 1.08 : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
 
                     Text {
@@ -509,6 +517,8 @@ PanelWindow {
                         font.pixelSize: bar.fontPx
                         font.weight: Font.Medium
                         color: Theme.colors.fg
+                        scale: clockMouse.pressed ? 0.94 : clockMouse.containsMouse ? 1.08 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
 
                     MouseArea {
@@ -550,11 +560,15 @@ PanelWindow {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: wifiMouse.containsMouse ? 1.0 : 0.0
+                        scale: wifiMouse.pressed ? 0.92 : wifiMouse.containsMouse ? 1.1 : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: wifiRow
                         spacing: bar.iconGap
+                        scale: wifiMouse.pressed ? 0.92 : wifiMouse.containsMouse ? 1.1 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: wifiState.vpnConnected ? String.fromCodePoint(0xF0498) : wifiState.icon
@@ -608,11 +622,15 @@ PanelWindow {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: volMouse.containsMouse ? 1.0 : 0.0
+                        scale: volMouse.pressed ? 0.92 : volMouse.containsMouse ? 1.12 : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: volRow
                         spacing: bar.iconGap
+                        scale: volMouse.pressed ? 0.92 : volMouse.containsMouse ? 1.12 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: bar.muted || bar.volume === 0 ? "\uF026" : bar.volume < 50 ? "\uF027" : "\uF028"

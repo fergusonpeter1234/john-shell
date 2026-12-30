@@ -50,6 +50,8 @@ Item {
         id: row
         anchors.centerIn: parent
         spacing: root.iconGap
+        scale: mediaMouse.pressed ? 0.94 : mediaMouse.containsMouse ? 1.08 : 1.0
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
 
         Item {
             width: root.artSize
@@ -118,7 +120,9 @@ Item {
         radius: 6
         color: Qt.rgba(1, 1, 1, 0.12)
         opacity: mediaMouse.containsMouse ? 1.0 : 0.0
+        scale: mediaMouse.pressed ? 0.94 : mediaMouse.containsMouse ? 1.08 : 1.0
         Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
     }
 
     MouseArea {

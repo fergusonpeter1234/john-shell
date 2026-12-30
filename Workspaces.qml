@@ -144,10 +144,12 @@ Row {
                     : Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.22)
             border.width: showActiveBadge ? 1 : 0
             border.color: Theme.colors.accent
+            scale: wsMouse.pressed ? 0.88 : wsMouse.containsMouse ? (pill.showActiveBadge ? 1.12 : 1.25) : 1.0
 
             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
 
             // Unclipped luminous halo behind active & occupied workspaces (follows live Theme.colors.accent)
             Rectangle {
@@ -212,8 +214,10 @@ Row {
             }
 
             MouseArea {
+                id: wsMouse
                 anchors.fill: parent
                 anchors.margins: -4
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Compositor.focusWorkspace(pill.wsId)
             }
