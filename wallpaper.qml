@@ -61,8 +61,16 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "quickshell-lite-wallpaper"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            mask: Region {}
             color: "#141314"
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: Quickshell.execDetached([
+                    "qs", "-p", Quickshell.env("HOME") + "/.config/quickshell-lite/shell.qml",
+                    "ipc", "call", "shell", "toggle", "wallpapers"
+                ])
+            }
 
             Image {
                 anchors.fill: parent
