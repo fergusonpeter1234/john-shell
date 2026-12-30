@@ -77,10 +77,24 @@ Scope {
     }
 
     readonly property real length: (player && player.lengthSupported && player.length > 0 && player.length < 1e7) ? player.length : 0
-    readonly property real position: (player && player.positionSupported) ? Math.max(0, Math.min(length > 0 ? length : 1e9, player.position)) : 0
+    property int posTick: 0
+    readonly property real position: {
+        void posTick
+        return (player && player.positionSupported) ? Math.max(0, Math.min(length > 0 ? length : 1e9, player.position)) : 0
+    }
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, position / length)) : 0
     readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)
     property bool stopping: false
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.playing && root.length > 0
+        onTriggered: {
+            if (root.player && root.player.positionSupported) root.player.positionChanged()
+            root.posTick++
+        }
+    }
 
     function clock(sec) {
         const s = Math.max(0, Math.floor(sec || 0))
@@ -92,12 +106,20 @@ Scope {
     }
     function refresh() {
         if (player && player.positionSupported) player.positionChanged()
+        posTick++
     }
-    function seekTo(sec) {
-        if (canSeek && player) player.position = Math.max(0, Math.min(length, sec))
+    // fraction is 0..1 (matches gentoolarp-shell's MediaPanel scrub)
+    function seekTo(fraction) {
+        if (canSeek && player) {
+            player.position = Math.max(0, Math.min(1, fraction)) * length
+            posTick++
+        }
     }
     function seekBy(delta) {
-        if (canSeek && player) player.position = Math.max(0, Math.min(length, position + delta))
+        if (canSeek && player) {
+            player.position = Math.max(0, Math.min(length, position + delta))
+            posTick++
+        }
     }
     function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
     function next() { if (player?.canGoNext) player.next() }
