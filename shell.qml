@@ -66,6 +66,12 @@ PanelWindow {
             else setupWiz.open()
             return
         }
+        if (name === "sysinfo") {
+            activePanel = ""
+            if (sysInfoWin.opened) sysInfoWin.close()
+            else sysInfoWin.open()
+            return
+        }
         if (name === "menu") {
             activePanel = ""
             sysMenu.toggle(logoItem.mapToItem(null, logoItem.width / 2, 0).x)
@@ -134,6 +140,11 @@ PanelWindow {
         wifi: wifiState
         hasBattery: stats.hasBattery
         onWallpaperPicked: path => bar.setWallpaper(path)
+    }
+
+    // Floating centered "About this System" window (gentoolarp-shell style)
+    SystemInfoWindow {
+        id: sysInfoWin
     }
 
     Timer {
@@ -537,7 +548,7 @@ PanelWindow {
         anchors.fill: parent
         topY: bar.barHeight + 8
         fontFamily: Theme.fontFamily
-        onSystemInfo: settingsWin.open(5)
+        onSystemInfo: sysInfoWin.open()
         onAppMenu: Quickshell.execDetached(["fuzzel"])
         onOpenSettings: settingsWin.open(0)
     }
