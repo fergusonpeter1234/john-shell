@@ -22,6 +22,9 @@ Scope {
     property real pageT: 1.0                // drives staggered Rise animations on step switch
 
     property string machine: hasBattery ? "laptop" : "desktop"
+    property string selectedCompositor: Compositor.name
+    property bool hasMmsg: true
+    property bool hasWlrRandr: true
     property string userName: Quickshell.env("USER") || "there"
     property string hardwareModel: ""
     property var wallpapers: []
@@ -95,13 +98,31 @@ Scope {
 
     function open() {
         machine = hasBattery ? "laptop" : "desktop"
+        selectedCompositor = Compositor.name
         stageMode = "welcome"
         step = 0
         dir = 1
         opened = true
         scanWalls.running = true
         readModel.running = true
+        checkMangoTools.running = true
         pageAnim.restart()
+    }
+
+    function installMangoTools() {
+        const missing = []
+        if (!hasWlrRandr) missing.push("wlr-randr")
+        if (!hasMmsg) missing.push("mmsg")
+        if (missing.length === 0) return
+        const cmd = "echo '=== Installing MangoWC helpers for quickshell-lite ==='; "
+            + (!hasWlrRandr ? "if command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed wlr-randr; fi; " : "")
+            + (!hasMmsg ? "if command -v yay >/dev/null 2>&1; then yay -S --needed mangowc-git; elif command -v paru >/dev/null 2>&1; then paru -S --needed mangowc-git; else echo 'Install mmsg (bundled with MangoWC) from your AUR helper or MangoWC build.'; fi; " : "")
+            + "echo ''; read -rp 'Done. Press Enter to close...'"
+        Quickshell.execDetached([
+            "sh", "-c",
+            "TERM_BIN=\"${TERMINAL:-foot}\"; command -v \"$TERM_BIN\" >/dev/null 2>&1 || TERM_BIN=foot; \"$TERM_BIN\" -e bash -c \"$1\"",
+            "mango-install", cmd
+        ])
     }
 
     function startDocked() {
@@ -142,6 +163,21 @@ Scope {
         to: 1.0
         duration: 460
         easing.type: Easing.OutCubic
+    }
+
+    Process {
+        id: checkMangoTools
+        command: ["sh", "-c", "printf '%s|%s\\n' \"$(command -v mmsg >/dev/null 2>&1 && echo 1 || echo 0)\" \"$(command -v wlr-randr >/dev/null 2>&1 && echo 1 || echo 0)\""]
+        property string buf: ""
+        stdout: SplitParser { splitMarker: ""; onRead: d => checkMangoTools.buf += d }
+        onStarted: buf = ""
+        onExited: {
+            const parts = buf.trim().split("|")
+            if (parts.length >= 2) {
+                wiz.hasMmsg = parts[0] === "1"
+                wiz.hasWlrRandr = parts[1] === "1"
+            }
+        }
     }
 
     Process {
@@ -625,9 +661,94 @@ Scope {
                                     Text {
                                         Layout.fillWidth: true
                                         text: wiz.machine === "laptop"
-                                            ? "Laptop preset: battery shown, 24% glass bar, blur size 6 / 3 passes for smoother battery life."
-                                            : "Desktop preset: battery hidden, 105% bar scale, wider gaps, lush blur size 8 / 4 passes."
+                                            ? "Laptop preset: battery shown, 34% glass bar, blur size 8 / 4 passes (98% vibrancy)."
+                                            : "Desktop preset: battery hidden, 105% bar scale, wider gaps, blur size 8 / 4 passes (98% vibrancy)."
                                         font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiTextDim; wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+
+                            Rise {
+                                order: 5
+                                WizRow {
+                                    Text { Layout.fillWidth: true; text: "Compositor"; font.family: Theme.fontFamily; font.pixelSize: 12; color: wiz.uiText }
+                                    Row {
+                                        spacing: 4
+                                        Repeater {
+                                            model: [
+                                                { id: "hyprland", label: "Hyprland" },
+                                                { id: "niri", label: "Niri" },
+                                                { id: "mango", label: "MangoWC" }
+                                            ]
+                                            Rectangle {
+                                                required property var modelData
+                                                readonly property bool on: wiz.selectedCompositor === modelData.id
+                                                width: compLbl.implicitWidth + 18; height: 28; radius: 14
+                                                color: on ? wiz.uiAccent : wiz.alpha(wiz.uiText, 0.08)
+                                                Text {
+                                                    id: compLbl
+                                                    anchors.centerIn: parent
+                                                    text: modelData.label
+                                                    font.family: Theme.fontFamily; font.pixelSize: 11
+                                                    font.weight: on ? Font.DemiBold : Font.Normal
+                                                    color: on ? Qt.darker(wiz.uiAccent, 3.2) : wiz.uiTextDim
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        wiz.selectedCompositor = modelData.id
+                                                        if (modelData.id === "mango") checkMangoTools.running = true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rise {
+                                order: 6
+                                visible: wiz.selectedCompositor === "mango" && (!wiz.hasMmsg || !wiz.hasWlrRandr)
+                                Rectangle {
+                                    width: parent.width
+                                    implicitHeight: mangoCol.implicitHeight + 24
+                                    radius: 13
+                                    color: wiz.alpha(wiz.uiAccent, 0.14)
+                                    border.width: 1
+                                    border.color: wiz.alpha(wiz.uiAccent, 0.45)
+
+                                    ColumnLayout {
+                                        id: mangoCol
+                                        anchors.fill: parent
+                                        anchors.margins: 12
+                                        spacing: 6
+
+                                        Text {
+                                            text: "Recommended MangoWC packages"
+                                            font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: wiz.uiText
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
+                                            font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiTextDim
+                                            text: (!wiz.hasMmsg ? "• mmsg — live workspace badges, active app icons, and instant blur & color reload.\n" : "")
+                                                + (!wiz.hasWlrRandr ? "• wlr-randr — live screen detection and display scaling in Settings." : "")
+                                        }
+                                        Row {
+                                            spacing: 8
+                                            Rectangle {
+                                                width: instLbl.implicitWidth + 24; height: 28; radius: 14
+                                                color: wiz.uiAccent
+                                                Text { id: instLbl; anchors.centerIn: parent; text: "Install missing"; font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold; color: Qt.darker(wiz.uiAccent, 3.2) }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wiz.installMangoTools() }
+                                            }
+                                            Rectangle {
+                                                width: chkLbl.implicitWidth + 20; height: 28; radius: 14
+                                                color: wiz.alpha(wiz.uiText, 0.10)
+                                                Text { id: chkLbl; anchors.centerIn: parent; text: "Re-check"; font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiText }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: checkMangoTools.running = true }
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -133,6 +133,7 @@ PanelWindow {
         Compositor.applyBlur(Config.blurEnabled, Config.blurSize, Config.blurPasses, Config.blurVibrancy, Config.barBlur)
         if (Config.cursorTheme) Compositor.setCursor(Config.cursorTheme, Config.cursorSize)
         if (Config.dpi !== 96) Compositor.setDpi(Config.dpi)
+        if (Config.nightLight) Compositor.applyNightLight(true, Config.nightLightTemp)
     }
 
     Component.onCompleted: Qt.callLater(applySavedCompositorSettings)

@@ -27,7 +27,9 @@ QtObject {
         blurVibrancy: 0.98,
         dpi: 96,
         cursorTheme: "Adwaita",
-        cursorSize: 24
+        cursorSize: 24,
+        nightLight: false,
+        nightLightTemp: 4000
     })
     property var saved: ({})
     property var trial: ({})
@@ -54,6 +56,8 @@ QtObject {
     readonly property int dpi: Math.max(72, Math.min(240, Math.round(Number(val("dpi")))))
     readonly property string cursorTheme: String(val("cursorTheme") || "Adwaita")
     readonly property int cursorSize: Math.max(16, Math.min(48, Math.round(Number(val("cursorSize")))))
+    readonly property bool nightLight: val("nightLight") === true
+    readonly property int nightLightTemp: Math.max(2000, Math.min(6500, Math.round(Number(val("nightLightTemp")))))
 
     function val(key) {
         if (trial[key] !== undefined) return trial[key]

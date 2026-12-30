@@ -126,13 +126,36 @@ if [[ -f "$NIRI_KDL" ]]; then
 fi
 
 MANGO_CONF="$HOME/.config/mango/config.conf"
+if [[ -f "$MANGO_CONF" ]]; then
+    touch "$HOME/.config/mango/quickshell-lite-colors.conf" "$HOME/.config/mango/quickshell-lite-settings.conf"
+    grep -q 'quickshell-lite-colors.conf' "$MANGO_CONF" || printf '\nsource=~/.config/mango/quickshell-lite-colors.conf\n' >> "$MANGO_CONF"
+    grep -q 'quickshell-lite-settings.conf' "$MANGO_CONF" || printf 'source=~/.config/mango/quickshell-lite-settings.conf\n' >> "$MANGO_CONF"
+    echo "    Configured MangoWC sources in $MANGO_CONF."
+fi
+
+echo "==> Optional: JetBrainsMono Nerd Font recommended for icons."
+echo "==> Done!"
+
+if [[ "$LAUNCH" -eq 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
+    echo "==> Launching quickshell-lite..."
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        hyprctl eval 'hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 }); hl.layer_rule({ match = { namespace = "quickshell-lite-setup" }, blur = true, ignore_alpha = 0.1 })' >/dev/null 2>&1 || true
+    fi
+    "$SWITCH_BIN" start
+fi
+
+# Post-install prompt for MangoWC optional helper packages
 if command -v mango >/dev/null 2>&1 || [[ -d "$HOME/.config/mango" ]]; then
     MANGO_MISSING=()
     command -v mmsg >/dev/null 2>&1 || MANGO_MISSING+=("mmsg")
     command -v wlr-randr >/dev/null 2>&1 || MANGO_MISSING+=("wlr-randr")
     if (( ${#MANGO_MISSING[@]} > 0 )); then
-        echo "==> MangoWC detected. Missing optional tools for live workspaces/blur/scaling: ${MANGO_MISSING[*]}"
-        read -rp "    Install ${MANGO_MISSING[*]} now? [Y/n] " MANGO_ANS || MANGO_ANS="n"
+        echo ""
+        echo "==> MangoWC optional packages not yet installed: ${MANGO_MISSING[*]}"
+        echo "    Benefits:"
+        echo "      • mmsg      — live workspace badges, active app icons, and instant blur/color config reload"
+        echo "      • wlr-randr — live screen detection and display scaling in Settings"
+        read -rp "    Would you like to install ${MANGO_MISSING[*]} now? [Y/n] " MANGO_ANS || MANGO_ANS="n"
         if [[ -z "$MANGO_ANS" || "$MANGO_ANS" =~ ^[Yy]$ ]]; then
             for pkg in "${MANGO_MISSING[@]}"; do
                 if [[ "$pkg" == "wlr-randr" ]]; then
@@ -153,22 +176,4 @@ if command -v mango >/dev/null 2>&1 || [[ -d "$HOME/.config/mango" ]]; then
             done
         fi
     fi
-fi
-
-if [[ -f "$MANGO_CONF" ]]; then
-    touch "$HOME/.config/mango/quickshell-lite-colors.conf" "$HOME/.config/mango/quickshell-lite-settings.conf"
-    grep -q 'quickshell-lite-colors.conf' "$MANGO_CONF" || printf '\nsource=~/.config/mango/quickshell-lite-colors.conf\n' >> "$MANGO_CONF"
-    grep -q 'quickshell-lite-settings.conf' "$MANGO_CONF" || printf 'source=~/.config/mango/quickshell-lite-settings.conf\n' >> "$MANGO_CONF"
-    echo "    Configured MangoWC sources in $MANGO_CONF."
-fi
-
-echo "==> Optional: JetBrainsMono Nerd Font recommended for icons."
-echo "==> Done!"
-
-if [[ "$LAUNCH" -eq 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
-    echo "==> Launching quickshell-lite..."
-    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-        hyprctl eval 'hl.layer_rule({ match = { namespace = "quickshell-lite" }, blur = true, ignore_alpha = 0.1 }); hl.layer_rule({ match = { namespace = "quickshell-lite-setup" }, blur = true, ignore_alpha = 0.1 })' >/dev/null 2>&1 || true
-    fi
-    "$SWITCH_BIN" start
 fi

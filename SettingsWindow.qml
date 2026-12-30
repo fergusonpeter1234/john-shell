@@ -1130,6 +1130,38 @@ FloatingWindow {
                                 }
                             }
 
+                            SectionHead { text: "NIGHT LIGHT" }
+
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Night Light"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Warm screen tint to reduce blue light"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                PillToggle {
+                                    checked: Config.nightLight
+                                    onToggled: {
+                                        const next = !Config.nightLight
+                                        Config.preview("nightLight", next)
+                                        Compositor.applyNightLight(next, Config.nightLightTemp)
+                                    }
+                                }
+                            }
+
+                            SliderCard {
+                                sliderId: "nightLightTemp"
+                                label: "Color Temperature"
+                                desc: "Warm (2500K) to Neutral (6500K)"
+                                value: Config.nightLightTemp
+                                minVal: 2500; maxVal: 6500
+                                readout: Config.nightLightTemp + " K"
+                                onMoved: v => {
+                                    const n = Math.round(v / 100) * 100
+                                    Config.preview("nightLightTemp", n)
+                                    if (Config.nightLight) Compositor.applyNightLight(true, n)
+                                }
+                            }
+
                             SectionHead { text: "SCREENS" }
 
                             Repeater {

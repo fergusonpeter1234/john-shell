@@ -213,6 +213,28 @@ QtObject {
         ])
     }
 
+    function applyNightLight(enabled, temp) {
+        const k = Math.max(2000, Math.min(6500, Math.round(temp || 4000)))
+        if (!enabled) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "pkill -x hyprsunset 2>/dev/null || true; pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true"
+            ])
+            return
+        }
+        const high = Math.min(6500, k + 1)
+        const preferHypr = isHyprland ? "1" : "0"
+        Quickshell.execDetached([
+            "sh", "-c",
+            "pkill -x hyprsunset 2>/dev/null || true; pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true; " +
+            "if [ \"$3\" = \"1\" ] && command -v hyprsunset >/dev/null 2>&1; then setsid -f hyprsunset -t \"$1\" </dev/null >/dev/null 2>&1; " +
+            "elif command -v wlsunset >/dev/null 2>&1; then setsid -f wlsunset -T \"$2\" -t \"$1\" </dev/null >/dev/null 2>&1; " +
+            "elif command -v gammastep >/dev/null 2>&1; then setsid -f gammastep -O \"$1\" </dev/null >/dev/null 2>&1; " +
+            "elif command -v hyprsunset >/dev/null 2>&1; then setsid -f hyprsunset -t \"$1\" </dev/null >/dev/null 2>&1; fi",
+            "nightlight", String(k), String(high), preferHypr
+        ])
+    }
+
     // Polling bridge for Niri / MangoWC (idle & inactive on Hyprland)
     property Process pollProc: Process {
         command: root.isNiri
