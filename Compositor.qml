@@ -98,9 +98,11 @@ QtObject {
 
     function applyColors(colors) {
         if (!colors) return
+        const accentHex = String(colors.accent || "#89b4fa")
+        const bgHex = String(colors.bg || "#1e1e2e")
         const toRgb = hex => "rgb(" + String(hex || "#ffffff").replace(/^#/, "") + ")"
-        const active = toRgb(colors.accent)
-        const inactive = toRgb(colors.bg)
+        const active = toRgb(accentHex)
+        const inactive = toRgb(bgHex)
         const secondary = toRgb(colors.muted)
         const error = toRgb(colors.crit)
         const fg = toRgb(colors.fg)
@@ -116,6 +118,31 @@ QtObject {
                 + '"},text_color="' + accentFg + '",text_color_inactive="' + fg + '"}}'
                 + '})'
             Quickshell.execDetached(["hyprctl", "eval", lua])
+        } else if (isNiri) {
+            const kdl = 'layout {\n'
+                + '    focus-ring {\n'
+                + '        active-color "' + accentHex + '"\n'
+                + '        inactive-color "' + bgHex + '"\n'
+                + '    }\n'
+                + '    border {\n'
+                + '        active-color "' + accentHex + '"\n'
+                + '        inactive-color "' + bgHex + '"\n'
+                + '    }\n'
+                + '}\n'
+            Quickshell.execDetached([
+                "sh", "-c",
+                "mkdir -p \"$HOME/.config/niri\" && printf '%s' \"$1\" > \"$HOME/.config/niri/quickshell-lite-colors.kdl\"",
+                "niri-colors", kdl
+            ])
+        } else if (isMango) {
+            const acc = accentHex.replace(/^#/, "")
+            const bg = bgHex.replace(/^#/, "")
+            const conf = "focuscolor=0x" + acc + "ff\nbordercolor=0x" + bg + "ff\n"
+            Quickshell.execDetached([
+                "sh", "-c",
+                "mkdir -p \"$HOME/.config/mango\" && printf '%s' \"$1\" > \"$HOME/.config/mango/quickshell-lite-colors.conf\" && (command -v mmsg >/dev/null && mmsg -d reload_config || true)",
+                "mango-colors", conf
+            ])
         }
     }
 
