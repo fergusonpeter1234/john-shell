@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 
@@ -132,6 +133,16 @@ Row {
             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 160 } }
+
+            layer.enabled: active || occupied
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: pill.active ? Theme.colors.accent : Theme.colors.fg
+                shadowBlur: pill.active ? 0.75 : 0.45
+                shadowOpacity: pill.active ? 0.55 : 0.25
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+            }
 
             Row {
                 id: badgeRow
