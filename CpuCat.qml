@@ -63,22 +63,23 @@ Item {
 
     onPaceChanged: if (pace === "idle") { frameIndex = 0; frameElapsed = 0 }
 
-    Text {
-        id: glowGlyph
+    // Solid blurred halo behind the cat (same unclipped pill-glow technique as Workspaces)
+    Rectangle {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -root.bounceLift * root.catSize
-        text: glyph.text
-        font.family: catFont.name
-        font.pixelSize: root.catSize
+        width: glyph.implicitWidth + 6
+        height: root.catSize
+        radius: height / 2
         color: root.pace === "idle" ? Theme.colors.accent : root.tint
-        opacity: root.pace === "idle" ? 0.55 : root.pace === "walking" ? 0.72 : 0.9
+        opacity: root.pace === "idle" ? 0.62 : root.pace === "walking" ? 0.78 : 0.92
+        z: -1
         Behavior on opacity { NumberAnimation { duration: 250 } }
         Behavior on color { ColorAnimation { duration: 220 } }
         layer.enabled: true
         layer.effect: MultiEffect {
             blurEnabled: true
             blur: 1.0
-            blurMax: root.pace === "running" ? 24 : 18
+            blurMax: root.pace === "running" ? 28 : 22
             autoPaddingEnabled: true
         }
     }

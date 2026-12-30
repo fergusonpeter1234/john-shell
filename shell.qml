@@ -396,7 +396,7 @@ PanelWindow {
                         id: barCat
                         cpu: stats.cpu
                         catSize: bar.catPx
-                        tint: Theme.colors.muted
+                        tint: stats.cpu > 80 ? Theme.colors.crit : stats.cpu > 50 ? Theme.colors.warn : Theme.colors.fg
                     }
                     MouseArea {
                         anchors.fill: parent
