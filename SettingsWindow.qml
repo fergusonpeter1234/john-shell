@@ -450,9 +450,10 @@ FloatingWindow {
 
             ColumnLayout {
                 Layout.preferredWidth: 195
+                Layout.maximumWidth: 210
                 spacing: 1
-                Text { text: sCard.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
-                Text { visible: sCard.desc !== ""; text: sCard.desc; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: sCard.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: sCard.desc !== ""; text: sCard.desc; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
             }
 
             Item {
@@ -1184,7 +1185,7 @@ FloatingWindow {
                                     SliderCard {
                                         sliderId: "monScale_" + monGroup.modelData.name
                                         label: monGroup.modelData.name + " Scale"
-                                        desc: (monGroup.modelData.description || monGroup.modelData.name) + " · " + monGroup.modelData.width + "×" + monGroup.modelData.height + " @ " + Math.round(monGroup.modelData.refreshRate) + " Hz (applies on release)"
+                                        desc: monGroup.modelData.width + "×" + monGroup.modelData.height + " @ " + Math.round(monGroup.modelData.refreshRate) + " Hz"
                                         value: monGroup.pendingScale
                                         minVal: 0.5; maxVal: 2.5
                                         readout: Math.round(monGroup.pendingScale * 100) + "%"
