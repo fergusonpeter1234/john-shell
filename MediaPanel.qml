@@ -33,7 +33,7 @@ Item {
     // On-demand cava visualizer (10 bars merged into 5 by MiniWave) — runs ONLY while island is open
     Process {
         running: island.visible && (island.media?.playing ?? false)
-        command: ["sh", "-c", "printf '[general]\\nframerate = 45\\nbars = 10\\nautosens = 1\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n' > /tmp/qs-lite-cava10.conf && exec cava -p /tmp/qs-lite-cava10.conf"]
+        command: ["sh", "-c", "printf '[general]\\nframerate = 60\\nbars = 10\\nautosens = 1\\n[input]\\nmethod = pipewire\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n[smoothing]\\nmonstercat = 0\\nwaves = 0\\nnoise_reduction = 22\\n' > /tmp/qs-lite-cava10.conf && exec cava -p /tmp/qs-lite-cava10.conf"]
         stdout: SplitParser {
             onRead: line => {
                 const raw = line.trim().split(";").filter(Boolean)

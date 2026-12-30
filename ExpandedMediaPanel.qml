@@ -212,7 +212,7 @@ Item {
                                 radius: 3
                                 color: amp > 0.72 ? root.accentLight : root.accent
                                 opacity: 0.4 + 0.6 * amp
-                                Behavior on height { NumberAnimation { duration: 60; easing.type: Easing.OutQuad } }
+                                Behavior on height { NumberAnimation { duration: 20; easing.type: Easing.OutQuad } }
                             }
                         }
                     }
