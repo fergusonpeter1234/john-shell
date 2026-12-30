@@ -123,14 +123,15 @@ def apply_compositor_colors(palette: dict) -> None:
     if in_mango:
         mango_dir.mkdir(parents=True, exist_ok=True)
     if mango_dir.is_dir():
-        acc_hex = palette["accent"].lstrip("#")
-        bg_hex = palette["bg"].lstrip("#")
+        acc_hex = palette["accent"].lstrip("#")[-6:].lower()
+        bg_hex = palette["bg"].lstrip("#")[-6:].lower()
         (mango_dir / "quickshell-lite-colors.conf").write_text(
             f"focuscolor=0x{acc_hex}ff\n"
             f"bordercolor=0x{bg_hex}ff\n"
         )
         if in_mango:
-            subprocess.run(["mmsg", "-d", "reload_config"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if subprocess.run(["mmsg", "-s", "-d", "reload_config"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+                subprocess.run(["mmsg", "-d", "reload_config"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def sample_pixels(path: pathlib.Path):
