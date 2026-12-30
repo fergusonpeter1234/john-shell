@@ -69,31 +69,48 @@ Scope {
         pageAnim.restart()
     }
 
+    readonly property var activeScreen: wiz.screen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+    readonly property int screenW: activeScreen ? Math.round(activeScreen.width) : 1920
+    readonly property int screenH: activeScreen ? Math.round(activeScreen.height) : 1080
+    readonly property string screenResLabel: screenW + "×" + screenH
+    property real suggestedScale: 1.0
+    property int suggestedGap: 12
+
+    function extrapolateForScreen(kind) {
+        const h = screenH
+        const w = screenW
+        const ultrawide = w >= 3000 && h <= 1600
+        if (kind === "desktop") {
+            if (h >= 2100)      return { scale: 1.25, gap: 22, iconGap: 10, dpi: 104 }  // 4K+
+            if (h >= 1400)      return { scale: 1.10, gap: ultrawide ? 20 : 18, iconGap: 8, dpi: 96 }   // 1440p / UWQHD
+            if (h >= 1150)      return { scale: 1.05, gap: 15, iconGap: 7, dpi: 96 }   // 1200p
+            if (h >= 1000)      return { scale: 1.00, gap: 14, iconGap: 7, dpi: 96 }   // 1080p
+            return                     { scale: 0.95, gap: 12, iconGap: 6, dpi: 96 }   // 720p/768p
+        } else {
+            if (h >= 2100)      return { scale: 1.15, gap: 16, iconGap: 8, dpi: 100 }  // 4K laptop
+            if (h >= 1400)      return { scale: 1.00, gap: 14, iconGap: 7, dpi: 96 }   // 1440p/1600p laptop
+            if (h >= 1000)      return { scale: 1.00, gap: 12, iconGap: 6, dpi: 96 }   // 1080p/1200p laptop
+            return                     { scale: 0.90, gap: 10, iconGap: 5, dpi: 96 }   // 768p laptop
+        }
+    }
+
     function suggestFor(kind) {
         machine = kind
-        if (kind === "laptop") {
-            Config.preview("showBattery", true)
-            Config.preview("scaleOffset", 1.0)
-            Config.preview("widgetSpacing", 12)
-            Config.preview("iconGap", 6)
-            Config.preview("barOpacity", 0.34)
-            Config.preview("blurEnabled", true)
-            Config.preview("blurSize", 8)
-            Config.preview("blurPasses", 4)
-            Config.preview("blurVibrancy", 0.98)
-            Compositor.applyBlur(true, 8, 4, 0.98, true)
-        } else {
-            Config.preview("showBattery", false)
-            Config.preview("scaleOffset", 1.05)
-            Config.preview("widgetSpacing", 16)
-            Config.preview("iconGap", 8)
-            Config.preview("barOpacity", 0.34)
-            Config.preview("blurEnabled", true)
-            Config.preview("blurSize", 8)
-            Config.preview("blurPasses", 4)
-            Config.preview("blurVibrancy", 0.98)
-            Compositor.applyBlur(true, 8, 4, 0.98, true)
-        }
+        const p = extrapolateForScreen(kind)
+        suggestedScale = p.scale
+        suggestedGap = p.gap
+        Config.preview("showBattery", kind === "laptop")
+        Config.preview("scaleOffset", p.scale)
+        Config.preview("widgetSpacing", p.gap)
+        Config.preview("iconGap", p.iconGap)
+        Config.preview("dpi", p.dpi)
+        Compositor.setDpi(p.dpi)
+        Config.preview("barOpacity", 0.34)
+        Config.preview("blurEnabled", true)
+        Config.preview("blurSize", 8)
+        Config.preview("blurPasses", 4)
+        Config.preview("blurVibrancy", 0.98)
+        Compositor.applyBlur(true, 8, 4, 0.98, true)
     }
 
     function open() {
@@ -644,9 +661,11 @@ Scope {
                                 WizRow {
                                     Text {
                                         Layout.fillWidth: true
-                                        text: wiz.machine === "laptop"
-                                            ? "Laptop preset: battery shown, 34% glass bar, blur size 8 / 4 passes (98% vibrancy)."
-                                            : "Desktop preset: battery hidden, 105% bar scale, wider gaps, blur size 8 / 4 passes (98% vibrancy)."
+                                        text: (wiz.machine === "laptop" ? "Laptop" : "Desktop")
+                                            + " preset (" + wiz.screenResLabel + "): "
+                                            + (wiz.machine === "laptop" ? "battery shown, " : "battery hidden, ")
+                                            + Math.round(wiz.extrapolateForScreen(wiz.machine).scale * 100) + "% bar scale, "
+                                            + wiz.extrapolateForScreen(wiz.machine).gap + "px gaps, blur 8 / 4 passes."
                                         font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiTextDim; wrapMode: Text.WordWrap
                                     }
                                 }
