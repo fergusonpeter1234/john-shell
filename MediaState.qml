@@ -79,7 +79,18 @@ Scope {
     readonly property real length: (player && player.lengthSupported && player.length > 0 && player.length < 1e7) ? player.length : 0
     readonly property real position: (player && player.positionSupported) ? Math.max(0, Math.min(length > 0 ? length : 1e9, player.position)) : 0
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, position / length)) : 0
+    readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)
+    property bool stopping: false
 
+    function refresh() {
+        if (player && player.positionSupported) player.positionChanged()
+    }
+    function seekTo(sec) {
+        if (canSeek && player) player.position = Math.max(0, Math.min(length, sec))
+    }
+    function seekBy(delta) {
+        if (canSeek && player) player.position = Math.max(0, Math.min(length, position + delta))
+    }
     function toggle() { if (player?.canTogglePlaying) player.togglePlaying() }
     function next() { if (player?.canGoNext) player.next() }
     function prev() { if (player?.canGoPrevious) player.previous() }

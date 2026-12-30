@@ -233,7 +233,8 @@ PanelWindow {
     Item {
         id: shape
         readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
-        readonly property real radius: Config.barRadius + (Math.round(14 * bar.panelScale) - Config.barRadius) * Math.min(1, bar.morph)
+        readonly property real targetRadius: bar.lastPanel === "media" ? 32 : Math.round(14 * bar.panelScale)
+        readonly property real radius: Config.barRadius + (targetRadius - Config.barRadius) * Math.min(1, bar.morph)
 
         width: bar.width + (wSpring.value - bar.width) * bar.morph
         height: bar.barHeight + (hSpring.value - bar.barHeight) * bar.morph
@@ -300,11 +301,16 @@ PanelWindow {
             id: mediaPanel
             anchors.horizontalCenter: parent.horizontalCenter
             media: mediaState
-            uiScale: bar.panelScale
+            fontFamily: Theme.fontFamily
+            volume: bar.volume
+            muted: bar.muted
+            reveal: bar.morph
+            radius: shape.radius
             scale: 0.92 + 0.08 * bar.morph
             opacity: shape.contentShown * mediaMix.value
             visible: bar.morph > 0.01 && mediaMix.value > 0.01
             enabled: bar.activePanel === "media"
+            onScrolled: steps => bar.nudgeVolume(steps)
             onDismissed: bar.activePanel = ""
         }
 
