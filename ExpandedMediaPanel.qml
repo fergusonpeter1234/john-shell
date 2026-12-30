@@ -580,11 +580,6 @@ Item {
                 CtrlBtn { glyph: "\uF048"; onClicked: if (root.media) root.media.prev() }
                 CtrlBtn { glyph: root.isPlaying ? "\uF04C" : "\uF04B"; primary: true; onClicked: if (root.media) root.media.toggle() }
                 CtrlBtn { glyph: "\uF051"; onClicked: if (root.media) root.media.next() }
-                CtrlBtn {
-                    glyph: (root.media?.player?.loopState === MprisLoopState.Track) ? "\uF01E" : "\uF079"
-                    lit: (root.media?.player?.loopState ?? MprisLoopState.None) !== MprisLoopState.None
-                    onClicked: root.cycleLoop()
-                }
             }
 
             Item { Layout.fillWidth: true }
