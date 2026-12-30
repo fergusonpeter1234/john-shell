@@ -82,6 +82,14 @@ Scope {
     readonly property bool canSeek: length > 0 && (player?.canSeek ?? false)
     property bool stopping: false
 
+    function clock(sec) {
+        const s = Math.max(0, Math.floor(sec || 0))
+        const h = Math.floor(s / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        const r = s % 60
+        const pad = n => n < 10 ? "0" + n : String(n)
+        return h > 0 ? (h + ":" + pad(m) + ":" + pad(r)) : (m + ":" + pad(r))
+    }
     function refresh() {
         if (player && player.positionSupported) player.positionChanged()
     }
