@@ -103,6 +103,7 @@ Scope {
     }
 
     function startDocked() {
+        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", "empty"])
         stageMode = "side"
         step = 0
         dir = 1
@@ -422,7 +423,7 @@ Scope {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Let's dial in your shell on " + Distro.distroName
+                    text: "setup"
                     font.family: Theme.fontFamily
                     font.pixelSize: 15
                     color: wiz.alpha(wiz.uiText, 0.78)
@@ -493,13 +494,8 @@ Scope {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "All set!"
+                    text: "done"
                     font.family: Theme.fontFamily; font.pixelSize: 38; font.weight: Font.Bold; color: wiz.uiText
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Your " + wiz.machine + " settings are saved."
-                    font.family: Theme.fontFamily; font.pixelSize: 15; color: wiz.uiTextDim
                 }
             }
         }
