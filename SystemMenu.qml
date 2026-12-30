@@ -20,6 +20,7 @@ Item {
     signal systemInfo()
     signal appMenu()
     signal openSettings()
+    signal lockScreen()
 
     readonly property Item panel: area
     readonly property real shown: openness.value
@@ -41,12 +42,13 @@ Item {
         { id: "info",     label: "System info", glyph: String.fromCodePoint(0xF02FD) },
         { id: "apps",     label: "App menu",    glyph: String.fromCodePoint(0xF003B) },
         { id: "settings", label: "Settings",    glyph: String.fromCodePoint(0xF0493) },
+        { id: "lock",     label: "Lock screen", glyph: String.fromCodePoint(0xF033E) },
         { id: "power",    label: "Shut down…",  glyph: String.fromCodePoint(0xF0425) },
         { id: "poweroff", label: "Power off",   glyph: String.fromCodePoint(0xF0425), confirm: "Power off?" },
         { id: "reboot",   label: "Restart",     glyph: String.fromCodePoint(0xF0709), confirm: "Restart?" },
         { id: "logout",   label: "Log out",     glyph: String.fromCodePoint(0xF0343), confirm: "Log out?" }
     ]
-    readonly property int navCount: expanded ? actions.length : 4
+    readonly property int navCount: expanded ? actions.length : 5
 
     function toggle(x) {
         if (opened) close()
@@ -76,18 +78,19 @@ Item {
     function setExpanded(on) {
         expanded = on
         armed = ""
-        if (!on && cursor > 3) cursor = 3
+        if (!on && cursor > 4) cursor = 4
     }
 
     function run(command) { Quickshell.execDetached(command) }
 
     function activate(i) {
         const a = actions[i]
-        if (!a || (i > 3 && !expanded)) return
+        if (!a || (i > 4 && !expanded)) return
         switch (a.id) {
         case "info": close(); systemInfo(); return
         case "apps": close(); appMenu(); return
         case "settings": close(); openSettings(); return
+        case "lock": close(); lockScreen(); return
         case "power": setExpanded(!expanded); return
         }
         if (armed !== a.id) {
@@ -117,7 +120,7 @@ Item {
     FontMetrics { id: metrics; font.family: menu.uiFont; font.pixelSize: 14 }
     readonly property real menuWidth: {
         var widest = 0
-        for (const a of actions) widest = Math.max(widest, metrics.advanceWidth(a.confirm ?? a.label) + (actions.indexOf(a) > 3 ? 14 : 0))
+        for (const a of actions) widest = Math.max(widest, metrics.advanceWidth(a.confirm ?? a.label) + (actions.indexOf(a) > 4 ? 14 : 0))
         return Math.round(Math.max(230, Math.min(340, widest + 80)))
     }
 
@@ -137,15 +140,15 @@ Item {
             case Qt.Key_Up: case Qt.Key_K: case Qt.Key_Backtab: menu.move(-1); break
             case Qt.Key_Down: case Qt.Key_J: case Qt.Key_Tab: menu.move(1); break
             case Qt.Key_Right: case Qt.Key_L:
-                if (menu.cursor === 3 && !menu.expanded) {
+                if (menu.cursor === 4 && !menu.expanded) {
                     menu.setExpanded(true)
-                    menu.cursor = 4
+                    menu.cursor = 5
                 }
                 break
             case Qt.Key_Left: case Qt.Key_H:
-                if (menu.expanded && menu.cursor >= 3) {
+                if (menu.expanded && menu.cursor >= 4) {
                     menu.setExpanded(false)
-                    menu.cursor = 3
+                    menu.cursor = 4
                 }
                 break
             case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space:
@@ -208,6 +211,7 @@ Item {
                 }
             }
             Row_ { index: 3 }
+            Row_ { index: 4 }
 
             Item {
                 id: sub
@@ -219,9 +223,9 @@ Item {
                 Column {
                     id: subCol
                     width: parent.width
-                    Row_ { index: 4; indent: 14 }
                     Row_ { index: 5; indent: 14 }
                     Row_ { index: 6; indent: 14 }
+                    Row_ { index: 7; indent: 14 }
                 }
             }
         }
@@ -235,7 +239,7 @@ Item {
         readonly property bool lit: menu.cursor === index
         readonly property bool isArmed: menu.armed === action.id
         readonly property bool isPower: action.id === "power"
-        readonly property real step: index > 3 ? Math.max(0, Math.min(1, reveal.value * 1.6 - (index - 4) * 0.16)) : 1
+        readonly property real step: index > 4 ? Math.max(0, Math.min(1, reveal.value * 1.6 - (index - 5) * 0.16)) : 1
 
         width: parent ? parent.width : 0
         height: 38

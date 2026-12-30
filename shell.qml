@@ -78,11 +78,21 @@ PanelWindow {
         })
     }
 
+    function lockScreen() {
+        activePanel = ""
+        sysMenu.close()
+        Quickshell.execDetached([
+            "sh", "-c",
+            "pgrep -f 'qs.*quickshell-lite/[l]ock\\.qml' >/dev/null 2>&1 || setsid -f qs -p \"$HOME/.config/quickshell-lite/lock.qml\" </dev/null >/tmp/quickshell-lite-lock.log 2>&1"
+        ])
+    }
+
     function togglePanel(name) {
         if (name === "settings") { openSettings(0); return }
         if (name === "wallpapers") { openSettings(1); return }
         if (name === "setup") { openSetup(); return }
         if (name === "sysinfo") { openSysInfo(); return }
+        if (name === "lock") { lockScreen(); return }
         if (name === "menu") {
             activePanel = ""
             sysMenu.toggle(logoItem.mapToItem(null, logoItem.width / 2, 0).x)
@@ -669,5 +679,6 @@ PanelWindow {
         onSystemInfo: bar.openSysInfo()
         onAppMenu: Quickshell.execDetached(["fuzzel"])
         onOpenSettings: bar.openSettings(0)
+        onLockScreen: bar.lockScreen()
     }
 }
