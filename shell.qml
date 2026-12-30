@@ -94,13 +94,14 @@ PanelWindow {
         lastPanel = name
         activePanel = name
         if (fresh) {
-            menuMix.snap(); wifiMix.snap(); calMix.snap(); mediaMix.snap(); wallMix.snap(); volMix.snap(); cpuMix.snap()
+            menuMix.snap(); wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); wallMix.snap(); volMix.snap(); cpuMix.snap()
             wSpring.snap(); hSpring.snap()
         }
         if (name === "menu") menuPanel.reset()
         else if (name === "wifi") wifiPanel.reset()
         else if (name === "calendar") calPanel.reset()
         else if (name === "media") mediaPanel.reset()
+        else if (name === "media-big") mediaBigPanel.reset()
         else if (name === "volume") volumePanel.reset()
         else if (name === "cpu") cpuPanel.reset()
     }
@@ -174,6 +175,7 @@ PanelWindow {
         wifiPanel.implicitHeight,
         calPanel.implicitHeight,
         mediaPanel.implicitHeight,
+        mediaBigPanel.implicitHeight,
         wallPanel.implicitHeight,
         volumePanel.implicitHeight,
         cpuPanel.implicitHeight,
@@ -185,6 +187,7 @@ PanelWindow {
         target: bar.lastPanel === "wifi" ? wifiPanel.implicitWidth
               : bar.lastPanel === "calendar" ? calPanel.implicitWidth
               : bar.lastPanel === "media" ? mediaPanel.implicitWidth
+              : bar.lastPanel === "media-big" ? mediaBigPanel.implicitWidth
               : bar.lastPanel === "wallpapers" ? wallPanel.implicitWidth
               : bar.lastPanel === "volume" ? volumePanel.implicitWidth
               : bar.lastPanel === "cpu" ? cpuPanel.implicitWidth
@@ -195,6 +198,7 @@ PanelWindow {
         target: bar.lastPanel === "wifi" ? wifiPanel.implicitHeight
               : bar.lastPanel === "calendar" ? calPanel.implicitHeight
               : bar.lastPanel === "media" ? mediaPanel.implicitHeight
+              : bar.lastPanel === "media-big" ? mediaBigPanel.implicitHeight
               : bar.lastPanel === "wallpapers" ? wallPanel.implicitHeight
               : bar.lastPanel === "volume" ? volumePanel.implicitHeight
               : bar.lastPanel === "cpu" ? cpuPanel.implicitHeight
@@ -233,7 +237,7 @@ PanelWindow {
     Item {
         id: shape
         readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
-        readonly property real targetRadius: bar.lastPanel === "media" ? 32 : Math.round(14 * bar.panelScale)
+        readonly property real targetRadius: bar.lastPanel === "media" ? 32 : bar.lastPanel === "media-big" ? 24 : Math.round(14 * bar.panelScale)
         readonly property real radius: Config.barRadius + (targetRadius - Config.barRadius) * Math.min(1, bar.morph)
 
         width: bar.width + (wSpring.value - bar.width) * bar.morph
@@ -256,6 +260,7 @@ PanelWindow {
         Spring { id: wifiMix; target: bar.lastPanel === "wifi" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: calMix; target: bar.lastPanel === "calendar" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: mediaMix; target: bar.lastPanel === "media" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: mediaBigMix; target: bar.lastPanel === "media-big" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: wallMix; target: bar.lastPanel === "wallpapers" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: volMix; target: bar.lastPanel === "volume" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: cpuMix; target: bar.lastPanel === "cpu" ? 1 : 0; omega: 22; zeta: 1 }
@@ -311,6 +316,23 @@ PanelWindow {
             visible: bar.morph > 0.01 && mediaMix.value > 0.01
             enabled: bar.activePanel === "media"
             onScrolled: steps => bar.nudgeVolume(steps)
+            onExpandRequested: bar.togglePanel("media-big")
+            onDismissed: bar.activePanel = ""
+        }
+
+        ExpandedMediaPanel {
+            id: mediaBigPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            media: mediaState
+            volume: bar.volume
+            muted: bar.muted
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * mediaBigMix.value
+            visible: bar.morph > 0.01 && mediaBigMix.value > 0.01
+            enabled: bar.activePanel === "media-big"
+            onCollapseRequested: bar.togglePanel("media")
+            onVolumeChangedByUser: val => bar.setVolume(val)
+            onMuteToggled: bar.toggleMute()
             onDismissed: bar.activePanel = ""
         }
 

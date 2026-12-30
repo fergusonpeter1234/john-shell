@@ -13,6 +13,7 @@ MediaScroller 1.0 MediaScroller.qml
 WifiPanel 1.0 WifiPanel.qml
 CalendarPanel 1.0 CalendarPanel.qml
 MediaPanel 1.0 MediaPanel.qml
+ExpandedMediaPanel 1.0 ExpandedMediaPanel.qml
 MiniWave 1.0 MiniWave.qml
 WallpaperPanel 1.0 WallpaperPanel.qml
 LauncherPanel 1.0 LauncherPanel.qml

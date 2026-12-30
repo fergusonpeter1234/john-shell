@@ -21,6 +21,7 @@ Item {
     property string fontFamily: ""
 
     signal scrolled(int steps)
+    signal expandRequested()
     signal dismissed()
 
     readonly property color textColor: Theme.colors.fg ?? "#ffffff"
@@ -220,8 +221,15 @@ Item {
         property real pressX: 0
         property real travel: 0
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: island.scrubbing ? Qt.SizeHorCursor : Qt.ArrowCursor
-        onPressed: mouse => pressX = mouse.x
+        onPressed: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                island.expandRequested()
+                return
+            }
+            pressX = mouse.x
+        }
         onPositionChanged: mouse => {
             if (!pressed || !island.media.canSeek) return
             if (!island.scrubbing && Math.abs(mouse.x - pressX) < 6) return
