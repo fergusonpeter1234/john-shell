@@ -28,6 +28,7 @@ FloatingWindow {
     property bool muted: false
     property bool opened: false
     property int tab: 0                 // 0: Bar, 1: Themes, 2: Appearance, 3: Windows, 4: Display, 5: System
+    property int tabDir: 1
     property string activeSlider: ""
     readonly property bool previewing: activeSlider !== ""
 
@@ -59,14 +60,24 @@ FloatingWindow {
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t) }
 
+    function switchTab(idx) {
+        if (idx === tab) return
+        tabDir = idx > tab ? 1 : -1
+        tab = idx
+        contentFlick.contentY = 0
+        tabAnim.restart()
+    }
+
     function open(initialTab) {
         if (initialTab !== undefined) tab = initialTab
         activeSlider = ""
         opened = true
+        contentFlick.contentY = 0
         scanWalls.running = true
         scanMonitors.running = true
         scanCursors.running = true
         card.forceActiveFocus()
+        tabAnim.restart()
     }
 
     function cancelAndClose() {
@@ -493,26 +504,21 @@ FloatingWindow {
                         Text { text: "Settings"; font.family: Theme.fontFamily; font.pixelSize: 17; font.weight: Font.DemiBold; color: win.uiText }
                     }
 
-                    Repeater {
-                        model: [
-                            { glyph: "\uF0C9", name: "Shell" },
-                            { glyph: "\uF1FC", name: "Themes" },
-                            { glyph: "\uF0EB", name: "Appearance" },
-                            { glyph: "\uF009", name: "Windows" },
-                            { glyph: "\uF108", name: "Display" },
-                            { glyph: "\uF0AD", name: "System" }
-                        ]
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: tabCol.implicitHeight
+
+                        // Sliding glowing active tab indicator
                         Rectangle {
-                            required property int index
-                            required property var modelData
-                            readonly property bool active: win.tab === index
-                            Layout.fillWidth: true
+                            width: parent.width
                             height: 40
                             radius: 10
-                            color: active ? win.alpha(win.uiAccent, 0.16) : tm.containsMouse ? win.alpha(win.uiText, 0.06) : "transparent"
-                            border.width: active ? 1 : 0
+                            y: win.tab * 46
+                            color: win.alpha(win.uiAccent, 0.16)
+                            border.width: 1
                             border.color: win.alpha(win.uiAccent, 0.4)
-                            layer.enabled: active
+                            Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                            layer.enabled: true
                             layer.effect: MultiEffect {
                                 shadowEnabled: true
                                 shadowColor: win.uiAccent
@@ -521,27 +527,58 @@ FloatingWindow {
                                 shadowHorizontalOffset: 0
                                 shadowVerticalOffset: 0
                             }
+                        }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                spacing: 12
-                                Text {
-                                    text: modelData.glyph
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 14
-                                    color: active ? win.uiAccent : win.uiTextDim
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.name
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 13
-                                    font.weight: active ? Font.DemiBold : Font.Normal
-                                    color: active ? win.uiText : win.uiTextDim
+                        Column {
+                            id: tabCol
+                            width: parent.width
+                            spacing: 6
+
+                            Repeater {
+                                model: [
+                                    { glyph: "\uF0C9", name: "Shell" },
+                                    { glyph: "\uF1FC", name: "Themes" },
+                                    { glyph: "\uF0EB", name: "Appearance" },
+                                    { glyph: "\uF009", name: "Windows" },
+                                    { glyph: "\uF108", name: "Display" },
+                                    { glyph: "\uF0AD", name: "System" }
+                                ]
+                                Rectangle {
+                                    required property int index
+                                    required property var modelData
+                                    readonly property bool active: win.tab === index
+                                    width: parent.width
+                                    height: 40
+                                    radius: 10
+                                    color: (!active && tm.containsMouse) ? win.alpha(win.uiText, 0.06) : "transparent"
+                                    scale: tm.pressed ? 0.97 : tm.containsMouse ? 1.03 : 1.0
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        spacing: 12
+                                        Text {
+                                            text: modelData.glyph
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 14
+                                            color: active ? win.uiAccent : win.uiTextDim
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: modelData.name
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 13
+                                            font.weight: active ? Font.DemiBold : Font.Normal
+                                            color: active ? win.uiText : win.uiTextDim
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                        }
+                                    }
+                                    MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.switchTab(index) }
                                 }
                             }
-                            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = index }
                         }
                     }
 
@@ -565,16 +602,29 @@ FloatingWindow {
                 Layout.margins: 24
                 spacing: 12
 
+                ParallelAnimation {
+                    id: tabAnim
+                    NumberAnimation { target: titleSlide; property: "y"; from: win.tabDir * 12; to: 0; duration: 240; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: tabTitle; property: "animOpacity"; from: 0.0; to: 1.0; duration: 200; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: bodySlide; property: "y"; from: win.tabDir * 24; to: 0; duration: 260; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: bodyCol; property: "opacity"; from: 0.0; to: 1.0; duration: 210; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: bodyCol; property: "scale"; from: 0.985; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
+                }
+
                 Text {
+                    id: tabTitle
+                    property real animOpacity: 1.0
                     text: ["Shell", "Themes", "Appearance", "Windows", "Display", "System"][win.tab]
                     font.family: Theme.fontFamily
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
                     color: win.uiText
-                    opacity: win.previewing ? 0.16 : 1.0
+                    opacity: (win.previewing ? 0.16 : 1.0) * animOpacity
+                    transform: Translate { id: titleSlide; y: 0 }
                 }
 
                 Flickable {
+                    id: contentFlick
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     contentWidth: width
@@ -585,6 +635,8 @@ FloatingWindow {
                         id: bodyCol
                         width: parent.width
                         spacing: 10
+                        transformOrigin: Item.Top
+                        transform: Translate { id: bodySlide; y: 0 }
 
                         // ── SHELL / BAR TAB ──
                         ColumnLayout {
