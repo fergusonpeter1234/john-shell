@@ -2,14 +2,16 @@
   "barBlur": true,
   "workspaces": 4,
   "scaleOffset": 1,
-  "barOpacity": 0.24,
+  "barOpacity": 0.41,
   "showBattery": true,
   "widgetSpacing": 12,
   "iconGap": 6,
   "blurEnabled": true,
-  "blurSize": 6,
+  "blurSize": 8,
   "blurPasses": 4,
   "workspaceStyle": "active-icon",
   "blurVibrancy": 0.97,
-  "barRadius": 16
+  "barRadius": 16,
+  "cursorSize": 31,
+  "dpi": 92
 }

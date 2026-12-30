@@ -633,7 +633,7 @@ FloatingWindow {
                                     onToggled: {
                                         const next = !Config.barBlur
                                         Config.preview("barBlur", next)
-                                        Quickshell.execDetached(["hyprctl", "eval", "hl.layer_rule({ match = { namespace = \"quickshell-lite\" }, blur = " + next + ", xray = true, ignore_alpha = 0.1 })"])
+                                        Quickshell.execDetached(["hyprctl", "eval", "hl.layer_rule({ match = { namespace = \"quickshell-lite\" }, blur = " + next + ", ignore_alpha = 0.1 })"])
                                     }
                                 }
                             }

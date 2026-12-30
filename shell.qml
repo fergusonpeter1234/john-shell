@@ -136,7 +136,7 @@ PanelWindow {
                 + ", passes = " + Config.blurPasses
                 + ", vibrancy = " + Config.blurVibrancy
                 + " } } }); hl.layer_rule({ match = { namespace = \"quickshell-lite\" }, blur = "
-                + Config.barBlur + ", xray = true, ignore_alpha = 0.1 })"
+                + Config.barBlur + ", ignore_alpha = 0.1 })"
             Quickshell.execDetached(["hyprctl", "eval", lua])
         }
         if (Config.cursorTheme) Compositor.setCursor(Config.cursorTheme, Config.cursorSize)
