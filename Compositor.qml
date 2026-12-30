@@ -213,26 +213,54 @@ QtObject {
         ])
     }
 
+    property bool _nlEnabled: false
+    property int _nlTemp: 4000
+
+    property Timer nightLightTimer: Timer {
+        interval: root.isHyprland ? 45 : 220
+        repeat: false
+        onTriggered: root._commitNightLight()
+    }
+
     function applyNightLight(enabled, temp) {
-        const k = Math.max(2000, Math.min(6500, Math.round(temp || 4000)))
-        if (!enabled) {
+        _nlEnabled = !!enabled
+        _nlTemp = Math.max(2000, Math.min(6500, Math.round(temp || 4000)))
+        if (!_nlEnabled) {
+            nightLightTimer.stop()
+            _commitNightLight()
+        } else {
+            nightLightTimer.restart()
+        }
+    }
+
+    function _commitNightLight() {
+        const k = _nlTemp
+        if (!_nlEnabled) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "pkill -x hyprsunset 2>/dev/null || true; pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true"
+                "hyprctl hyprsunset identity >/dev/null 2>&1 || true; pkill -x hyprsunset 2>/dev/null || true; pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true"
             ])
             return
         }
         const high = Math.min(6500, k + 1)
-        const preferHypr = isHyprland ? "1" : "0"
-        Quickshell.execDetached([
-            "sh", "-c",
-            "pkill -x hyprsunset 2>/dev/null || true; pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true; " +
-            "if [ \"$3\" = \"1\" ] && command -v hyprsunset >/dev/null 2>&1; then setsid -f hyprsunset -t \"$1\" </dev/null >/dev/null 2>&1; " +
-            "elif command -v wlsunset >/dev/null 2>&1; then setsid -f wlsunset -T \"$2\" -t \"$1\" </dev/null >/dev/null 2>&1; " +
-            "elif command -v gammastep >/dev/null 2>&1; then setsid -f gammastep -O \"$1\" </dev/null >/dev/null 2>&1; " +
-            "elif command -v hyprsunset >/dev/null 2>&1; then setsid -f hyprsunset -t \"$1\" </dev/null >/dev/null 2>&1; fi",
-            "nightlight", String(k), String(high), preferHypr
-        ])
+        if (isHyprland) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || true; " +
+                "elif command -v hyprsunset >/dev/null 2>&1; then setsid -f hyprsunset -t \"$1\" </dev/null >/dev/null 2>&1; " +
+                "elif command -v wlsunset >/dev/null 2>&1; then pkill -x wlsunset 2>/dev/null || true; setsid -f wlsunset -T \"$2\" -t \"$1\" </dev/null >/dev/null 2>&1; " +
+                "elif command -v gammastep >/dev/null 2>&1; then pkill -x gammastep 2>/dev/null || true; setsid -f gammastep -O \"$1\" </dev/null >/dev/null 2>&1; fi",
+                "nightlight", String(k), String(high)
+            ])
+        } else {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "pkill -x wlsunset 2>/dev/null || true; pkill -x gammastep 2>/dev/null || true; " +
+                "if command -v wlsunset >/dev/null 2>&1; then setsid -f wlsunset -T \"$2\" -t \"$1\" </dev/null >/dev/null 2>&1; " +
+                "elif command -v gammastep >/dev/null 2>&1; then setsid -f gammastep -O \"$1\" </dev/null >/dev/null 2>&1; fi",
+                "nightlight", String(k), String(high)
+            ])
+        }
     }
 
     // Polling bridge for Niri / MangoWC (idle & inactive on Hyprland)

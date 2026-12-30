@@ -1157,6 +1157,7 @@ FloatingWindow {
                                 readout: Config.nightLightTemp + " K"
                                 onMoved: v => {
                                     const n = Math.round(v / 100) * 100
+                                    if (n === Config.nightLightTemp) return
                                     Config.preview("nightLightTemp", n)
                                     if (Config.nightLight) Compositor.applyNightLight(true, n)
                                 }
