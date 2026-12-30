@@ -242,7 +242,8 @@ PanelWindow {
         clip: true
         color: {
             const c = Qt.color(Theme.colors.barGlass ?? Theme.colors.bg)
-            const op = Config.barOpacity + (Config.panelOpacity - Config.barOpacity) * Math.min(1, bar.morph)
+            // Keep the exact same frosted glass color & blur as the bar when morphed (+0.06 subtle lift for legibility)
+            const op = Math.min(1.0, Config.barOpacity + 0.06 * Math.min(1, bar.morph))
             return Qt.rgba(c.r, c.g, c.b, op)
         }
         border.width: bar.morph > 0.05 ? 1 : 0
