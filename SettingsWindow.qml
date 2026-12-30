@@ -274,74 +274,116 @@ FloatingWindow {
     }
 
     component PillToggle: Item {
+        id: sw
         property bool checked: false
         signal toggled()
-        implicitWidth: 46
-        implicitHeight: 26
+        implicitWidth: 48
+        implicitHeight: 28
+
+        Spring { id: k; omega: 20; zeta: 0.7; target: sw.checked ? 1 : 0 }
+        Component.onCompleted: k.snap()
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width + 8
+            height: parent.height + 4
+            radius: height / 2
+            color: win.uiAccent
+            opacity: 0.5 * Math.max(0, Math.min(1, k.value))
+            visible: opacity > 0.01
+            layer.enabled: visible
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 16 }
+        }
 
         Rectangle {
             anchors.fill: parent
-            radius: 13
-            color: parent.checked ? win.uiAccent : win.alpha(win.uiText, 0.14)
-            Behavior on color { ColorAnimation { duration: 160 } }
-            layer.enabled: parent.checked
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: win.uiAccent
-                shadowBlur: 0.7
-                shadowOpacity: 0.55
-                shadowHorizontalOffset: 0
-                shadowVerticalOffset: 0
-            }
-
-            Rectangle {
-                width: 20; height: 20; radius: 10
-                anchors.verticalCenter: parent.verticalCenter
-                x: parent.parent.checked ? parent.width - width - 3 : 3
-                color: "#ffffff"
-                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            }
+            radius: height / 2
+            color: win.mix(win.alpha(win.uiText, 0.12), win.uiAccent, Math.max(0, Math.min(1, k.value)))
+            border.width: 1
+            border.color: win.alpha(win.uiText, 0.1 * (1 - Math.max(0, Math.min(1, k.value))))
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }
+
+        Rectangle {
+            x: 3 + (sw.width - 28) * k.value + (swm.pressed ? (sw.checked ? -3 : 0) : 0)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 22 + (swm.pressed ? 3 : 0)
+            height: 22
+            radius: 11
+            color: sw.checked ? Qt.lighter(win.uiAccent, 1.55) : "#ffffff"
+            Behavior on width { NumberAnimation { duration: 120 } }
+        }
+
+        MouseArea { id: swm; anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { cogSpin.target += 60; sw.toggled() } }
     }
 
-    component SegChoice: Rectangle {
+    component SegChoice: Item {
         id: seg
         property var options: []   // [{ value, label }]
         property var value: ""
         signal picked(var v)
 
+        readonly property int sel: {
+            for (let i = 0; i < options.length; i++) {
+                if (options[i].value === value) return i
+            }
+            return -1
+        }
+
         implicitWidth: segRow.implicitWidth + 8
-        implicitHeight: 34
-        radius: 17
-        color: win.alpha(win.uiText, 0.06)
-        border.width: 1
-        border.color: win.alpha(win.uiText, 0.08)
+        implicitHeight: 36
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: win.alpha(win.uiText, 0.06)
+            border.width: 1
+            border.color: win.alpha(win.uiText, 0.08)
+        }
+
+        Spring { id: cx; omega: 18; zeta: 0.8; target: { segRow.implicitWidth; return segRep.itemAt(seg.sel)?.x ?? 0 } }
+        Spring { id: cw; omega: 18; zeta: 0.8; target: { segRow.implicitWidth; return segRep.itemAt(seg.sel)?.width ?? 0 } }
+        Component.onCompleted: Qt.callLater(() => { cx.snap(); cw.snap() })
+
+        Item {
+            visible: seg.sel >= 0
+            x: 4 + cx.value
+            y: 3
+            width: Math.max(0, cw.value)
+            height: seg.height - 6
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: win.uiAccent
+                opacity: 0.5
+                layer.enabled: true
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 14 }
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: win.alpha(win.uiAccent, 0.3)
+                border.width: 1
+                border.color: win.alpha(win.uiAccent, 0.65)
+            }
+        }
 
         Row {
             id: segRow
-            anchors.centerIn: parent
-            spacing: 2
+            x: 4
+            height: parent.height
 
             Repeater {
+                id: segRep
                 model: seg.options
-                Rectangle {
+                Item {
                     required property var modelData
-                    readonly property bool active: seg.value === modelData.value
-                    width: lbl.implicitWidth + 22
-                    height: 26
-                    radius: 13
-                    color: active ? win.uiAccent : (sm.containsMouse ? win.alpha(win.uiText, 0.08) : "transparent")
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    layer.enabled: active
-                    layer.effect: MultiEffect {
-                        shadowEnabled: true
-                        shadowColor: win.uiAccent
-                        shadowBlur: 0.65
-                        shadowOpacity: 0.5
-                        shadowHorizontalOffset: 0
-                        shadowVerticalOffset: 0
-                    }
+                    required property int index
+                    readonly property bool active: seg.sel === index
+                    width: lbl.implicitWidth + 24
+                    height: segRow.height
+                    scale: sm.pressed ? 0.92 : sm.containsMouse ? 1.06 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+
                     Text {
                         id: lbl
                         anchors.centerIn: parent
@@ -349,9 +391,16 @@ FloatingWindow {
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.weight: active ? Font.DemiBold : Font.Normal
-                        color: active ? Qt.darker(win.uiAccent, 3.2) : win.uiTextDim
+                        color: active ? win.uiText : win.uiTextDim
+                        Behavior on color { ColorAnimation { duration: 160 } }
                     }
-                    MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: seg.picked(modelData.value) }
+                    MouseArea {
+                        id: sm
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { cogSpin.target += 60; seg.picked(modelData.value) }
+                    }
                 }
             }
         }
@@ -396,29 +445,49 @@ FloatingWindow {
                 Layout.fillWidth: true
                 height: 26
                 readonly property real frac: Math.max(0, Math.min(1, (sCard.value - sCard.minVal) / Math.max(0.0001, sCard.maxVal - sCard.minVal)))
+                Spring { id: fs; omega: 26; zeta: 1; target: track.frac }
+                Component.onCompleted: fs.snap()
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width; height: 5; radius: 2.5
-                    color: win.alpha(win.uiText, 0.14)
-                    Rectangle { width: parent.width * track.frac; height: parent.height; radius: 2.5; color: win.uiAccent }
+                    width: parent.width; height: 6; radius: 3
+                    color: win.alpha(win.uiText, 0.12)
                 }
                 Rectangle {
-                    width: 15; height: 15; radius: 7.5
                     anchors.verticalCenter: parent.verticalCenter
-                    x: Math.max(0, Math.min(parent.width - width, parent.width * track.frac - width / 2))
-                    color: "#ffffff"
-                    scale: sMouse.pressed ? 1.22 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 100 } }
+                    width: Math.max(6, parent.width * fs.value); height: 8; radius: 4
+                    color: win.uiAccent; opacity: 0.55
                     layer.enabled: true
-                    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: win.uiAccent; shadowBlur: 0.6; shadowOpacity: 0.6; shadowHorizontalOffset: 0; shadowVerticalOffset: 0 }
+                    layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 12 }
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(6, parent.width * fs.value); height: 6; radius: 3
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: win.uiAccentDeep }
+                        GradientStop { position: 1; color: win.uiAccent }
+                    }
+                }
+                Rectangle {
+                    readonly property real kSize: sMouse.pressed ? 20 : sMouse.containsMouse ? 18 : 15
+                    width: kSize; height: kSize; radius: kSize / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: Math.max(0, Math.min(parent.width - width, (parent.width - 15) * fs.value - (kSize - 15) / 2))
+                    color: Qt.lighter(win.uiAccent, 1.55)
+                    border.width: 2
+                    border.color: win.uiAccent
+                    Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                    Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
                 }
                 MouseArea {
                     id: sMouse
                     anchors.fill: parent
+                    anchors.margins: -4
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     function apply(mx) {
-                        const f = Math.max(0, Math.min(1, mx / Math.max(1, width)))
+                        const f = Math.max(0, Math.min(1, (mx - 4) / Math.max(1, track.width)))
                         sCard.moved(sCard.minVal + f * (sCard.maxVal - sCard.minVal))
                     }
                     onPressed: m => { win.activeSlider = sCard.sliderId; apply(m.x) }
@@ -486,6 +555,7 @@ FloatingWindow {
 
                         Item {
                             width: 36; height: 36
+                            Spring { id: cogSpin; omega: 9; zeta: 0.6; target: 0 }
                             Rectangle {
                                 anchors.fill: parent; radius: 11
                                 color: win.uiAccent; opacity: 0.55
@@ -498,7 +568,14 @@ FloatingWindow {
                                     GradientStop { position: 0; color: win.uiAccent }
                                     GradientStop { position: 1; color: win.uiAccentDeep }
                                 }
-                                Text { anchors.centerIn: parent; text: "\uF013"; font.family: Theme.fontFamily; font.pixelSize: 16; color: Qt.darker(win.uiAccent, 3.2) }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "\uF013"
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 16
+                                    color: Qt.darker(win.uiAccent, 3.2)
+                                    rotation: cogSpin.value
+                                }
                             }
                         }
                         Text { text: "Settings"; font.family: Theme.fontFamily; font.pixelSize: 17; font.weight: Font.DemiBold; color: win.uiText }
@@ -508,16 +585,18 @@ FloatingWindow {
                         Layout.fillWidth: true
                         implicitHeight: tabCol.implicitHeight
 
-                        // Sliding glowing active tab indicator
+                        // Gliding spring highlight behind the current tab (exact gentoolarp-shell hiY)
+                        Spring { id: hiY; omega: 20; zeta: 0.82; target: win.tab * 46 }
+                        Component.onCompleted: hiY.snap()
+
                         Rectangle {
                             width: parent.width
                             height: 40
                             radius: 10
-                            y: win.tab * 46
+                            y: hiY.value
                             color: win.alpha(win.uiAccent, 0.16)
                             border.width: 1
                             border.color: win.alpha(win.uiAccent, 0.4)
-                            Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 shadowEnabled: true
