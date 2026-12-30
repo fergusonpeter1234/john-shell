@@ -269,13 +269,15 @@ FloatingWindow {
     component CardRow: Rectangle {
         default property alias content: rowInner.data
         property bool dimmed: win.previewing
+        property bool unavailable: false
+        enabled: !unavailable
         Layout.fillWidth: true
         implicitHeight: Math.max(54, rowInner.implicitHeight + 24)
         radius: 13
         color: win.uiGlass
         border.width: 1
         border.color: win.alpha(win.uiText, 0.08)
-        opacity: dimmed ? 0.14 : 1.0
+        opacity: dimmed ? 0.14 : unavailable ? 0.42 : 1.0
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
         RowLayout {
@@ -429,17 +431,19 @@ FloatingWindow {
         property real minVal: 0
         property real maxVal: 1
         property string readout: ""
+        property bool unavailable: false
         readonly property bool isActive: win.activeSlider === sliderId
         signal moved(real v)
         signal committed(real v)
 
+        enabled: !unavailable
         Layout.fillWidth: true
         implicitHeight: 58
         radius: 13
         color: isActive ? win.alpha(Qt.darker(win.uiBgTint, 2.5), 0.72) : win.uiGlass
         border.width: 1
         border.color: isActive ? win.alpha(win.uiAccent, 0.6) : win.alpha(win.uiText, 0.08)
-        opacity: (win.previewing && !isActive) ? 0.14 : 1.0
+        opacity: (win.previewing && !isActive) ? 0.14 : unavailable ? 0.42 : 1.0
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
         RowLayout {
@@ -773,10 +777,11 @@ FloatingWindow {
                                 onMoved: v => Config.preview("barOpacity", Math.round(v * 100) / 100)
                             }
                             CardRow {
+                                unavailable: !Deps.hasBlurBackend
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
                                     Text { text: "Bar Blur"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
-                                    Text { text: "Blur behind the solid-color bar"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                    Text { text: Deps.hasBlurBackend ? "Blur behind the solid-color bar" : "Install mmsg to use"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.barBlur
@@ -858,6 +863,16 @@ FloatingWindow {
                             visible: win.tab === 1
                             Layout.fillWidth: true
                             spacing: 12
+
+                            CardRow {
+                                visible: !Deps.hasFfmpeg
+                                unavailable: true
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Auto color matching & video thumbnails — install ffmpeg to use"
+                                    font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText
+                                }
+                            }
 
                             Text {
                                 visible: win.wallStatus !== ""
@@ -957,10 +972,11 @@ FloatingWindow {
                             SectionHead { text: "BLUR" }
 
                             CardRow {
+                                unavailable: !Deps.hasBlurBackend
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
                                     Text { text: "Blur behind windows"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
-                                    Text { text: "Compositor frosted glass blur"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                    Text { text: Deps.hasBlurBackend ? "Compositor frosted glass blur" : "Install mmsg to use"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.blurEnabled
@@ -972,9 +988,10 @@ FloatingWindow {
                                 }
                             }
                             SliderCard {
+                                unavailable: !Deps.hasBlurBackend
                                 sliderId: "blurSize"
                                 label: "Blur Size"
-                                desc: "Radius (default 8)"
+                                desc: Deps.hasBlurBackend ? "Radius (default 8)" : "Install mmsg to use"
                                 value: Config.blurSize
                                 minVal: 1; maxVal: 20
                                 readout: String(Config.blurSize)
@@ -985,9 +1002,10 @@ FloatingWindow {
                                 }
                             }
                             SliderCard {
+                                unavailable: !Deps.hasBlurBackend
                                 sliderId: "blurPasses"
                                 label: "Blur Passes"
-                                desc: "Smoothness (default 4)"
+                                desc: Deps.hasBlurBackend ? "Smoothness (default 4)" : "Install mmsg to use"
                                 value: Config.blurPasses
                                 minVal: 1; maxVal: 6
                                 readout: String(Config.blurPasses)
@@ -998,9 +1016,10 @@ FloatingWindow {
                                 }
                             }
                             SliderCard {
+                                unavailable: !Deps.hasBlurBackend
                                 sliderId: "blurVibrancy"
                                 label: "Vibrancy"
-                                desc: "Color boost through glass"
+                                desc: Deps.hasBlurBackend ? "Color boost through glass" : "Install mmsg to use"
                                 value: Config.blurVibrancy
                                 minVal: 0; maxVal: 1
                                 readout: Math.round(Config.blurVibrancy * 100) + "%"
@@ -1087,7 +1106,12 @@ FloatingWindow {
                             SectionHead { text: "TILING" }
 
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Layout"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                unavailable: !Deps.hasWindowControls
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Layout"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                    Text { visible: !Deps.hasWindowControls; text: "Install mmsg to use"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
                                 SegChoice {
                                     options: [{ value: "dwindle", label: "Dwindle" }, { value: "master", label: "Master" }, { value: "scrolling", label: "Scrolling" }]
                                     value: win.currentLayout
@@ -1101,7 +1125,12 @@ FloatingWindow {
                             SectionHead { text: "FOCUS" }
 
                             CardRow {
-                                Text { Layout.fillWidth: true; text: "Focus follows mouse"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                unavailable: !Deps.hasWindowControls
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Focus follows mouse"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                    Text { visible: !Deps.hasWindowControls; text: "Install mmsg to use"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
                                 SegChoice {
                                     options: [{ value: 0, label: "Off" }, { value: 1, label: "Always" }, { value: 2, label: "On click" }]
                                     value: win.followMouse
@@ -1122,9 +1151,10 @@ FloatingWindow {
                             SectionHead { text: "DPI & SCALING" }
 
                             SliderCard {
+                                unavailable: !Deps.hasGsettings
                                 sliderId: "dpi"
                                 label: "DPI"
-                                desc: "Font & UI DPI (96 = 100%)"
+                                desc: Deps.hasGsettings ? "Font & UI DPI (96 = 100%)" : "Install gsettings (glib2) to use"
                                 value: Config.dpi
                                 minVal: 72; maxVal: 240
                                 readout: Config.dpi + " DPI"
@@ -1138,10 +1168,11 @@ FloatingWindow {
                             SectionHead { text: "NIGHT LIGHT" }
 
                             CardRow {
+                                unavailable: !Deps.hasNightLight
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
                                     Text { text: "Night Light"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
-                                    Text { text: "Warm screen tint to reduce blue light"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                    Text { text: Deps.hasNightLight ? "Warm screen tint to reduce blue light" : ("Install " + Deps.nightLightPkg + " to use"); font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
                                 }
                                 PillToggle {
                                     checked: Config.nightLight
@@ -1154,9 +1185,10 @@ FloatingWindow {
                             }
 
                             SliderCard {
+                                unavailable: !Deps.hasNightLight
                                 sliderId: "nightLightTemp"
                                 label: "Color Temperature"
-                                desc: "Warm (2500K) to Neutral (6500K)"
+                                desc: Deps.hasNightLight ? "Warm (2500K) to Neutral (6500K)" : ("Install " + Deps.nightLightPkg + " to use")
                                 value: Config.nightLightTemp
                                 minVal: 2500; maxVal: 6500
                                 readout: Config.nightLightTemp + " K"
@@ -1169,6 +1201,16 @@ FloatingWindow {
                             }
 
                             SectionHead { text: "SCREENS" }
+
+                            CardRow {
+                                visible: !Deps.hasDisplayScale
+                                unavailable: true
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Display Scaling"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
+                                    Text { text: "Install wlr-randr to use"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                            }
 
                             Repeater {
                                 model: win.monitors
@@ -1220,15 +1262,17 @@ FloatingWindow {
                                 onMoved: v => win.volumeChangedByUser(v)
                             }
                             CardRow {
+                                unavailable: !Deps.hasNmcli
                                 Text { Layout.fillWidth: true; text: "Wi-Fi"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
-                                Text { text: win.wifi.connected ? win.wifi.ssid + " (" + win.wifi.signal + "%)" : "Disconnected"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiTextDim }
+                                Text { text: !Deps.hasNmcli ? "Install networkmanager (nmcli) to use" : (win.wifi.connected ? win.wifi.ssid + " (" + win.wifi.signal + "%)" : "Disconnected"); font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiTextDim }
                             }
                             CardRow {
+                                unavailable: !Deps.hasMullvad
                                 Text { Layout.fillWidth: true; text: "Mullvad VPN"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 Text {
-                                    text: win.wifi.vpnConnected ? ("Connected" + (win.wifi.vpnRelay ? " · " + win.wifi.vpnRelay : "")) : "Disconnected"
+                                    text: !Deps.hasMullvad ? "Install mullvad-vpn to use" : (win.wifi.vpnConnected ? ("Connected" + (win.wifi.vpnRelay ? " · " + win.wifi.vpnRelay : "")) : "Disconnected")
                                     font.family: Theme.fontFamily; font.pixelSize: 12
-                                    color: win.wifi.vpnConnected ? Theme.colors.good : win.uiTextDim
+                                    color: (Deps.hasMullvad && win.wifi.vpnConnected) ? Theme.colors.good : win.uiTextDim
                                 }
                             }
                             RowLayout {

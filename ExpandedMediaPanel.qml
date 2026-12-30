@@ -190,12 +190,14 @@ Item {
 
             // Cycle visualizer mode pill
             Rectangle {
+                enabled: Deps.hasCava
+                opacity: Deps.hasCava ? 1.0 : 0.42
                 width: vmTxt.implicitWidth + 16; height: 24; radius: 12
                 color: vmm.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
                 Text {
                     id: vmTxt
                     anchors.centerIn: parent
-                    text: ["\uF080 Bars", "\uF1FE Wave", "\uF111 Dots"][root.vizMode]
+                    text: Deps.hasCava ? ["\uF080 Bars", "\uF1FE Wave", "\uF111 Dots"][root.vizMode] : "Install cava to use"
                     font.family: Theme.fontFamily; font.pixelSize: 10; color: root.accentLight
                 }
                 MouseArea { id: vmm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.vizMode = (root.vizMode + 1) % 3 }
@@ -203,12 +205,14 @@ Item {
 
             // Copy track pill
             Rectangle {
+                enabled: Deps.hasWlCopy
+                opacity: Deps.hasWlCopy ? 1.0 : 0.42
                 width: cpTxt.implicitWidth + 16; height: 24; radius: 12
                 color: root.copied ? root.accent : (cpm.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08))
                 Text {
                     id: cpTxt
                     anchors.centerIn: parent
-                    text: root.copied ? "\uF00C Copied" : "\uF0C5 Copy"
+                    text: !Deps.hasWlCopy ? "Install wl-clipboard to use" : (root.copied ? "\uF00C Copied" : "\uF0C5 Copy")
                     font.family: Theme.fontFamily; font.pixelSize: 10
                     color: root.copied ? Qt.darker(root.accent, 3.2) : root.textDim
                 }
@@ -367,8 +371,17 @@ Item {
                     clip: true
 
                     // MODE 0: Gradient Spectrum Bars + Gravity Peak-Hold Caps
+                    Text {
+                        visible: !Deps.hasCava
+                        anchors.centerIn: parent
+                        text: "Install cava to use visualizer"
+                        font.family: Theme.fontFamily; font.pixelSize: 11
+                        color: root.textDim
+                        opacity: 0.7
+                    }
+
                     Row {
-                        visible: root.vizMode === 0
+                        visible: Deps.hasCava && root.vizMode === 0
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 8
@@ -411,7 +424,7 @@ Item {
 
                     // MODE 1: Symmetric Mirror Wave
                     Row {
-                        visible: root.vizMode === 1
+                        visible: Deps.hasCava && root.vizMode === 1
                         anchors.centerIn: parent
                         spacing: 5
                         height: parent.height - 12

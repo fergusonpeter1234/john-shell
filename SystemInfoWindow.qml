@@ -217,11 +217,14 @@ FloatingWindow {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        width: 124; height: 34; radius: 17
+                        enabled: Deps.hasWlCopy
+                        opacity: Deps.hasWlCopy ? 1.0 : 0.42
+                        width: Math.max(124, cpInfoTxt.implicitWidth + 28); height: 34; radius: 17
                         color: win.copied ? win.uiAccent : (cpm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
                         Text {
+                            id: cpInfoTxt
                             anchors.centerIn: parent
-                            text: win.copied ? "Copied!" : "Copy Details"
+                            text: !Deps.hasWlCopy ? "Install wl-clipboard to use" : (win.copied ? "Copied!" : "Copy Details")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium

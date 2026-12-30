@@ -49,7 +49,8 @@ Item {
                 spacing: 0
                 Text { text: "Wi-Fi"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: Theme.colors.fg }
                 Text {
-                    text: !root.wifi.enabled ? "Off"
+                    text: !Deps.hasNmcli ? "Install networkmanager (nmcli) to use"
+                        : !root.wifi.enabled ? "Off"
                         : root.wifi.connectingSsid !== "" ? "Connecting to " + root.wifi.connectingSsid + "…"
                         : root.wifi.connected ? root.wifi.ssid + " (" + root.wifi.signal + "%)"
                         : "Disconnected"
@@ -63,6 +64,8 @@ Item {
 
             Rectangle {
                 width: 26; height: 26; radius: 7
+                enabled: Deps.hasNmcli
+                opacity: Deps.hasNmcli ? 1.0 : 0.42
                 color: refMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
                 Text { anchors.centerIn: parent; text: "\uF021"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.colors.fg; opacity: root.wifi.scanning ? 0.45 : 1 }
                 MouseArea { id: refMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.wifi.refresh(true) }
@@ -70,6 +73,8 @@ Item {
 
             Rectangle {
                 width: 42; height: 22; radius: 11
+                enabled: Deps.hasNmcli
+                opacity: Deps.hasNmcli ? 1.0 : 0.42
                 color: root.wifi.enabled ? Theme.colors.accent : Qt.rgba(1, 1, 1, 0.15)
                 Behavior on color { ColorAnimation { duration: 160 } }
                 Rectangle {

@@ -1,0 +1,73 @@
+pragma Singleton
+import QtQuick
+import Quickshell.Io
+
+// Single-shot startup probe of optional external packages/binaries.
+// Features whose dependency is missing grey out and display "Install <pkg> to use".
+QtObject {
+    id: root
+
+    property bool ready: false
+    property bool hasNmcli: true
+    property bool hasMullvad: true
+    property bool hasCava: true
+    property bool hasFuzzel: true
+    property bool hasFfmpeg: true
+    property bool hasHyprsunset: true
+    property bool hasWlsunset: true
+    property bool hasGammastep: true
+    property bool hasWlrRandr: true
+    property bool hasMmsg: true
+    property bool hasGsettings: true
+    property bool hasNotifySend: true
+    property bool hasWlCopy: true
+    property bool hasMpvpaper: true
+
+    readonly property bool hasNightLight: Compositor.isHyprland
+        ? (hasHyprsunset || hasWlsunset || hasGammastep)
+        : (hasWlsunset || hasGammastep || hasHyprsunset)
+    readonly property string nightLightPkg: Compositor.isHyprland ? "hyprsunset" : "wlsunset or gammastep"
+
+    readonly property bool hasBlurBackend: Compositor.isHyprland || Compositor.isNiri || (Compositor.isMango && hasMmsg)
+    readonly property bool hasDisplayScale: Compositor.isHyprland || Compositor.isNiri || (Compositor.isMango && hasWlrRandr)
+    readonly property bool hasWindowControls: Compositor.isHyprland || Compositor.isNiri || (Compositor.isMango && hasMmsg)
+
+    function refresh() {
+        if (!probe.running) probe.running = true
+    }
+
+    property Process probe: Process {
+        running: true
+        command: [
+            "sh", "-c",
+            "for b in nmcli mullvad cava fuzzel ffmpeg hyprsunset wlsunset gammastep wlr-randr mmsg gsettings notify-send wl-copy mpvpaper; do " +
+            "  command -v \"$b\" >/dev/null 2>&1 && printf '%s=1\\n' \"$b\" || printf '%s=0\\n' \"$b\"; " +
+            "done"
+        ]
+        property string buf: ""
+        stdout: SplitParser { splitMarker: ""; onRead: d => probe.buf += d }
+        onStarted: buf = ""
+        onExited: {
+            const map = {}
+            for (const line of buf.split("\n")) {
+                const idx = line.indexOf("=")
+                if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim() === "1"
+            }
+            if ("nmcli" in map) root.hasNmcli = map["nmcli"]
+            if ("mullvad" in map) root.hasMullvad = map["mullvad"]
+            if ("cava" in map) root.hasCava = map["cava"]
+            if ("fuzzel" in map) root.hasFuzzel = map["fuzzel"]
+            if ("ffmpeg" in map) root.hasFfmpeg = map["ffmpeg"]
+            if ("hyprsunset" in map) root.hasHyprsunset = map["hyprsunset"]
+            if ("wlsunset" in map) root.hasWlsunset = map["wlsunset"]
+            if ("gammastep" in map) root.hasGammastep = map["gammastep"]
+            if ("wlr-randr" in map) root.hasWlrRandr = map["wlr-randr"]
+            if ("mmsg" in map) root.hasMmsg = map["mmsg"]
+            if ("gsettings" in map) root.hasGsettings = map["gsettings"]
+            if ("notify-send" in map) root.hasNotifySend = map["notify-send"]
+            if ("wl-copy" in map) root.hasWlCopy = map["wl-copy"]
+            if ("mpvpaper" in map) root.hasMpvpaper = map["mpvpaper"]
+            root.ready = true
+        }
+    }
+}

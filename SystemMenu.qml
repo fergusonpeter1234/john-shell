@@ -88,7 +88,7 @@ Item {
         if (!a || (i > 4 && !expanded)) return
         switch (a.id) {
         case "info": close(); systemInfo(); return
-        case "apps": close(); appMenu(); return
+        case "apps": if (!Deps.hasFuzzel) return; close(); appMenu(); return
         case "settings": close(); openSettings(); return
         case "lock": close(); lockScreen(); return
         case "power": setExpanded(!expanded); return
@@ -239,11 +239,13 @@ Item {
         readonly property bool lit: menu.cursor === index
         readonly property bool isArmed: menu.armed === action.id
         readonly property bool isPower: action.id === "power"
+        readonly property bool unavailable: action.id === "apps" && !Deps.hasFuzzel
         readonly property real step: index > 4 ? Math.max(0, Math.min(1, reveal.value * 1.6 - (index - 5) * 0.16)) : 1
 
         width: parent ? parent.width : 0
         height: 38
-        opacity: step
+        opacity: step * (unavailable ? 0.42 : 1.0)
+        enabled: !unavailable
         transform: Translate { y: (1 - row.step) * -8 }
 
         Rectangle {
@@ -274,7 +276,7 @@ Item {
             anchors.right: chevron.left
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
-            text: row.isArmed ? row.action.confirm : row.action.label
+            text: row.unavailable ? (row.action.label + " (install fuzzel to use)") : (row.isArmed ? row.action.confirm : row.action.label)
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: row.isArmed ? menu.red : menu.textColor
