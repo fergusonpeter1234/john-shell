@@ -711,7 +711,7 @@ Scope {
 
                             Rise {
                                 order: 6
-                                visible: wiz.selectedCompositor === "mango" && (!wiz.hasMmsg || !wiz.hasWlrRandr)
+                                visible: wiz.selectedCompositor === "mango" && !wiz.hasWlrRandr
                                 Rectangle {
                                     width: parent.width
                                     implicitHeight: mangoCol.implicitHeight + 24
@@ -727,16 +727,14 @@ Scope {
                                         spacing: 6
 
                                         Text {
-                                            text: "Recommended MangoWC packages"
+                                            text: "Recommended MangoWC package"
                                             font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: wiz.uiText
                                         }
                                         Text {
                                             Layout.fillWidth: true
                                             wrapMode: Text.WordWrap
                                             font.family: Theme.fontFamily; font.pixelSize: 11; color: wiz.uiTextDim
-                                            text: "Install with your distro's package manager for full MangoWC support:\n"
-                                                + (!wiz.hasMmsg ? "• mmsg — live workspace badges, active app icons, and instant blur & color reload.\n" : "")
-                                                + (!wiz.hasWlrRandr ? "• wlr-randr — live screen detection and display scaling in Settings." : "")
+                                            text: "Install wlr-randr with your distro's package manager for live screen detection and display scaling in Settings (mmsg is already bundled with mangowm)."
                                         }
                                         Rectangle {
                                             width: chkLbl.implicitWidth + 20; height: 28; radius: 14

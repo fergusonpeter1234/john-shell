@@ -35,7 +35,7 @@ cd ~/.config/quickshell-lite
 ```
 
 ### Optional Packages
-- `mpvpaper` — hardware-accelerated, low-RAM looping video wallpapers (falls back to Qt Multimedia if absent)
+- **Wallpaper backend** (auto-selected in order): `mpvpaper` (video + images, lowest RAM) → `awww` (images + GIFs) → `swaybg` (static images) → `qt6-multimedia` (`wallpaper.qml` fallback)
 - `ffmpeg` — video thumbnails & OKLCH wallpaper color matching
 - `cava` — 60fps audio visualizer
 - `networkmanager` (`nmcli`) — Wi-Fi selector
@@ -43,4 +43,4 @@ cd ~/.config/quickshell-lite
 - `hyprsunset` (Hyprland) / `wlsunset` or `gammastep` (Niri / MangoWC) — Night Light
 - `fuzzel` — App menu launcher
 - `wl-clipboard` — Copy Track / Copy System Details
-- `mmsg` & `wlr-randr` — live workspaces, blur/color reload, and display scaling on MangoWC
+- `wlr-randr` — live display scaling on MangoWC (`mmsg` is already bundled with `mangowm`)

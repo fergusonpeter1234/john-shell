@@ -22,6 +22,12 @@ QtObject {
     property bool hasNotifySend: true
     property bool hasWlCopy: true
     property bool hasMpvpaper: true
+    property bool hasAwww: false
+    property bool hasSwaybg: false
+    property bool hasQtMultimedia: true
+
+    readonly property bool hasWallpaperBackend: hasMpvpaper || hasAwww || hasSwaybg || hasQtMultimedia
+    readonly property bool hasVideoWallpaperBackend: hasMpvpaper || hasQtMultimedia
 
     readonly property bool hasNightLight: Compositor.isHyprland
         ? (hasHyprsunset || hasWlsunset || hasGammastep)
@@ -40,9 +46,12 @@ QtObject {
         running: true
         command: [
             "sh", "-c",
-            "for b in nmcli mullvad cava fuzzel ffmpeg hyprsunset wlsunset gammastep wlr-randr mmsg gsettings notify-send wl-copy mpvpaper; do " +
+            "for b in nmcli mullvad cava fuzzel ffmpeg hyprsunset wlsunset gammastep wlr-randr mmsg gsettings notify-send wl-copy mpvpaper awww swaybg; do " +
             "  command -v \"$b\" >/dev/null 2>&1 && printf '%s=1\\n' \"$b\" || printf '%s=0\\n' \"$b\"; " +
-            "done"
+            "done; " +
+            "qtm=0; for d in /usr/lib/qt6/qml /usr/lib64/qt6/qml /usr/lib/*/qt6/qml; do [ -d \"$d/QtMultimedia\" ] && qtm=1; done; " +
+            "if [ \"$qtm\" = \"0\" ] && command -v qmake6 >/dev/null 2>&1; then qd=$(qmake6 -query QT_INSTALL_QML 2>/dev/null); [ -d \"$qd/QtMultimedia\" ] && qtm=1; fi; " +
+            "printf 'qtmultimedia=%s\\n' \"$qtm\""
         ]
         property string buf: ""
         stdout: SplitParser { splitMarker: ""; onRead: d => probe.buf += d }
@@ -67,6 +76,9 @@ QtObject {
             if ("notify-send" in map) root.hasNotifySend = map["notify-send"]
             if ("wl-copy" in map) root.hasWlCopy = map["wl-copy"]
             if ("mpvpaper" in map) root.hasMpvpaper = map["mpvpaper"]
+            if ("awww" in map) root.hasAwww = map["awww"]
+            if ("swaybg" in map) root.hasSwaybg = map["swaybg"]
+            if ("qtmultimedia" in map) root.hasQtMultimedia = map["qtmultimedia"]
             root.ready = true
         }
     }

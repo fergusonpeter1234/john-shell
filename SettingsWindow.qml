@@ -892,6 +892,28 @@ FloatingWindow {
                             spacing: 12
 
                             CardRow {
+                                visible: !Deps.hasWallpaperBackend
+                                unavailable: true
+                                Text {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    text: "Wallpapers unavailable — install mpvpaper, awww, swaybg, or qt6-multimedia to use"
+                                    font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText
+                                }
+                            }
+
+                            CardRow {
+                                visible: Deps.hasWallpaperBackend && !Deps.hasVideoWallpaperBackend
+                                unavailable: true
+                                Text {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    text: "Video wallpapers disabled — install mpvpaper or qt6-multimedia to play videos"
+                                    font.family: Theme.fontFamily; font.pixelSize: 11; color: win.uiText
+                                }
+                            }
+
+                            CardRow {
                                 visible: !Deps.hasFfmpeg
                                 unavailable: true
                                 Text {
@@ -912,16 +934,21 @@ FloatingWindow {
                                 columns: 3
                                 rowSpacing: 12
                                 columnSpacing: 12
+                                enabled: Deps.hasWallpaperBackend
+                                opacity: Deps.hasWallpaperBackend ? 1.0 : 0.42
 
                                 Repeater {
                                     model: win.wallpapers
                                     Rectangle {
                                         required property var modelData
                                         readonly property bool selected: win.currentWall === modelData.path
+                                        readonly property bool videoUnsupported: modelData.video && !Deps.hasVideoWallpaperBackend
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 118
                                         radius: 14
                                         clip: true
+                                        enabled: !videoUnsupported
+                                        opacity: videoUnsupported ? 0.42 : 1.0
                                         color: win.uiGlass
                                         border.width: selected ? 2 : 1
                                         border.color: selected ? win.uiAccent : win.alpha(win.uiText, 0.12)

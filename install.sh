@@ -35,7 +35,9 @@ else
 fi
 
 OPT_MISSING=()
-command -v mpvpaper >/dev/null 2>&1 || OPT_MISSING+=("mpvpaper")
+if ! command -v mpvpaper >/dev/null 2>&1 && ! command -v awww >/dev/null 2>&1 && ! command -v swaybg >/dev/null 2>&1; then
+    OPT_MISSING+=("mpvpaper/awww/swaybg (wallpaper)")
+fi
 command -v ffmpeg >/dev/null 2>&1 || OPT_MISSING+=("ffmpeg")
 command -v nmcli >/dev/null 2>&1 || OPT_MISSING+=("networkmanager/nmcli")
 command -v cava >/dev/null 2>&1 || OPT_MISSING+=("cava")
@@ -147,16 +149,11 @@ if [[ "$LAUNCH" -eq 1 && -n "${WAYLAND_DISPLAY:-}" ]]; then
     "$SWITCH_BIN" start
 fi
 
-# Post-install notice for MangoWC optional helper packages (distro-agnostic)
+# Post-install notice for MangoWC optional helper package (mmsg is bundled with mangowm)
 if command -v mango >/dev/null 2>&1 || [[ -d "$HOME/.config/mango" ]]; then
-    MANGO_MISSING=()
-    command -v mmsg >/dev/null 2>&1 || MANGO_MISSING+=("mmsg")
-    command -v wlr-randr >/dev/null 2>&1 || MANGO_MISSING+=("wlr-randr")
-    if (( ${#MANGO_MISSING[@]} > 0 )); then
+    if ! command -v wlr-randr >/dev/null 2>&1; then
         echo ""
-        echo "==> MangoWC optional packages not found: ${MANGO_MISSING[*]}"
-        echo "    Install them with your distro's package manager for full MangoWC integration:"
-        echo "      • mmsg      — live workspace badges, active app icons, and instant blur/color config reload"
-        echo "      • wlr-randr — live screen detection and display scaling in Settings"
+        echo "==> MangoWC optional package not found: wlr-randr"
+        echo "    Install wlr-randr with your distro's package manager for live screen detection and display scaling in Settings."
     fi
 fi
