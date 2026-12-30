@@ -254,6 +254,19 @@ PanelWindow {
             Behavior on color { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
         }
 
+        // Subtle frosted-glass sheen & rim so even flat/dark-sky wallpapers read as glass, not a flat slab
+        Rectangle {
+            anchors.fill: parent
+            radius: shape.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.14) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.03) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.08) }
+            }
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.16)
+        }
+
         MouseArea { anchors.fill: parent; enabled: bar.panelOpen }
 
         Spring { id: menuMix; target: bar.lastPanel === "menu" ? 1 : 0; omega: 22; zeta: 1 }
