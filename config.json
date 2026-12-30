@@ -13,5 +13,10 @@
   "blurVibrancy": 0.98,
   "barRadius": 16,
   "cursorSize": 31,
-  "dpi": 92
+  "dpi": 92,
+  "nightLight": true,
+  "nightLightTemp": 4400,
+  "monitorScales": {
+    "eDP-1": 1
+  }
 }
