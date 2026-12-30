@@ -24,7 +24,10 @@ QtObject {
         blurEnabled: true,
         blurSize: 8,
         blurPasses: 4,
-        blurVibrancy: 0.17
+        blurVibrancy: 0.17,
+        dpi: 96,
+        cursorTheme: "Adwaita",
+        cursorSize: 24
     })
     property var saved: ({})
     property var trial: ({})
@@ -48,6 +51,9 @@ QtObject {
     readonly property int blurSize: Math.max(1, Math.min(20, Math.round(Number(val("blurSize")))))
     readonly property int blurPasses: Math.max(1, Math.min(6, Math.round(Number(val("blurPasses")))))
     readonly property real blurVibrancy: Math.max(0, Math.min(1, Number(val("blurVibrancy"))))
+    readonly property int dpi: Math.max(72, Math.min(240, Math.round(Number(val("dpi")))))
+    readonly property string cursorTheme: String(val("cursorTheme") || "Adwaita")
+    readonly property int cursorSize: Math.max(16, Math.min(48, Math.round(Number(val("cursorSize")))))
 
     function val(key) {
         if (trial[key] !== undefined) return trial[key]

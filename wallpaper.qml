@@ -51,8 +51,9 @@ ShellRoot {
         PanelWindow {
             id: win
             required property var modelData
-            readonly property var monitor: Hyprland.monitorFor(modelData)
-            readonly property bool covered: root.paused || (monitor?.activeWorkspace?.hasFullscreen ?? false)
+            readonly property bool isHypr: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
+            readonly property var monitor: isHypr ? Hyprland.monitorFor(modelData) : null
+            readonly property bool covered: root.paused || (isHypr && (monitor?.activeWorkspace?.hasFullscreen ?? false))
 
             screen: modelData
             anchors { top: true; bottom: true; left: true; right: true }

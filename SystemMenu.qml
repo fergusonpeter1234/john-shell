@@ -98,7 +98,7 @@ Item {
         armed = ""
         close()
         if (a.id === "poweroff" || a.id === "reboot") run(["sh", "-c", powerScript, "sh", a.id])
-        else if (a.id === "logout") run(["hyprctl", "dispatch", "exit"])
+        else if (a.id === "logout") Compositor.logout()
     }
 
     readonly property string powerScript: '[ -d /run/systemd/system ] && exec systemctl "$1"; exec loginctl "$1"'

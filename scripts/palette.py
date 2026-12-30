@@ -74,8 +74,8 @@ def hypr_rgb(hex_color: str) -> str:
     return f"rgb({hex_color.lstrip('#')})"
 
 
-def apply_hyprland_colors(palette: dict) -> None:
-    """Apply matching border/group colors live in Hyprland (0.57+ Lua API) without touching Noctalia's files."""
+def apply_compositor_colors(palette: dict) -> None:
+    """Apply matching border/ring colors for Hyprland (live), Niri (KDL), and MangoWC (conf)."""
     active = hypr_rgb(palette["accent"])
     inactive = hypr_rgb(palette["bg"])
     secondary = hypr_rgb(palette["muted"])
@@ -83,17 +83,45 @@ def apply_hyprland_colors(palette: dict) -> None:
     fg = hypr_rgb(palette["fg"])
     accent_fg = hypr_rgb(palette["accentText"])
 
-    lua = (
-        f'hl.config({{'
-        f'general={{col={{active_border="{active}",inactive_border="{inactive}"}}}},'
-        f'group={{col={{border_active="{secondary}",border_inactive="{inactive}",'
-        f'border_locked_active="{error}",border_locked_inactive="{inactive}"}},'
-        f'groupbar={{col={{active="{secondary}",inactive="{inactive}",'
-        f'locked_active="{error}",locked_inactive="{inactive}"}},'
-        f'text_color="{accent_fg}",text_color_inactive="{fg}"}}}}'
-        f'}})'
-    )
-    subprocess.run(["hyprctl", "eval", lua], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Hyprland (live via hyprctl eval)
+    if subprocess.run(["sh", "-c", "[ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ]"]).returncode == 0:
+        lua = (
+            f'hl.config({{'
+            f'general={{col={{active_border="{active}",inactive_border="{inactive}"}}}},'
+            f'group={{col={{border_active="{secondary}",border_inactive="{inactive}",'
+            f'border_locked_active="{error}",border_locked_inactive="{inactive}"}},'
+            f'groupbar={{col={{active="{secondary}",inactive="{inactive}",'
+            f'locked_active="{error}",locked_inactive="{inactive}"}},'
+            f'text_color="{accent_fg}",text_color_inactive="{fg}"}}}}'
+            f'}})'
+        )
+        subprocess.run(["hyprctl", "eval", lua], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # Niri color include file (~/.config/niri/quickshell-lite-colors.kdl)
+    niri_dir = pathlib.Path.home() / ".config" / "niri"
+    if niri_dir.is_dir():
+        (niri_dir / "quickshell-lite-colors.kdl").write_text(
+            f'layout {{\n'
+            f'    focus-ring {{\n'
+            f'        active-color "{palette["accent"]}"\n'
+            f'        inactive-color "{palette["bg"]}"\n'
+            f'    }}\n'
+            f'    border {{\n'
+            f'        active-color "{palette["accent"]}"\n'
+            f'        inactive-color "{palette["bg"]}"\n'
+            f'    }}\n'
+            f'}}\n'
+        )
+
+    # MangoWC color include file (~/.config/mango/quickshell-lite-colors.conf)
+    mango_dir = pathlib.Path.home() / ".config" / "mango"
+    if mango_dir.is_dir():
+        acc_hex = palette["accent"].lstrip("#")
+        bg_hex = palette["bg"].lstrip("#")
+        (mango_dir / "quickshell-lite-colors.conf").write_text(
+            f"focuscolor=0x{acc_hex}ff\n"
+            f"bordercolor=0x{bg_hex}ff\n"
+        )
 
 
 def sample_pixels(path: pathlib.Path):
@@ -171,7 +199,7 @@ def main():
     tmp = COLORS_FILE.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(palette, indent=2) + "\n")
     tmp.replace(COLORS_FILE)
-    apply_hyprland_colors(palette)
+    apply_compositor_colors(palette)
     print(json.dumps(palette))
 
 

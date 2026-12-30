@@ -81,6 +81,7 @@ Row {
 
     Connections {
         target: Hyprland
+        enabled: Compositor.isHyprland
         function onRawEvent(event) {
             const n = event.name
             if (n === "activewindow" || n === "activewindowv2" || n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" || n === "workspace" || n === "workspacev2") {
@@ -93,7 +94,7 @@ Row {
     Timer {
         interval: 1500
         repeat: true
-        running: true
+        running: Compositor.isHyprland
         triggeredOnStart: true
         onTriggered: {
             Hyprland.refreshToplevels()
@@ -108,8 +109,12 @@ Row {
             id: pill
             required property int index
             readonly property int wsId: index + 1
-            readonly property bool active: (Hyprland.focusedWorkspace?.id ?? -1) === wsId
-            readonly property string appClass: root.wsClassMap[wsId] ?? ""
+            readonly property bool active: Compositor.isHyprland
+                ? ((Hyprland.focusedWorkspace?.id ?? -1) === wsId)
+                : (Compositor.activeWorkspace === wsId)
+            readonly property string appClass: Compositor.isHyprland
+                ? (root.wsClassMap[wsId] ?? "")
+                : (Compositor.occupiedMap[String(wsId)] ?? "")
             readonly property bool occupied: appClass !== ""
             readonly property bool showActiveBadge: root.style === "active-icon" && active && occupied
             readonly property string iconSource: showActiveBadge ? root.resolveIconSource(appClass) : ""
@@ -200,7 +205,7 @@ Row {
                 anchors.fill: parent
                 anchors.margins: -4
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Hyprland.dispatch("workspace " + pill.wsId)
+                onClicked: Compositor.focusWorkspace(pill.wsId)
             }
         }
     }

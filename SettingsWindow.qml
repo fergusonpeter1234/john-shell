@@ -23,6 +23,7 @@ PanelWindow {
     property var wallpapers: []
     property string currentWall: ""
     property var monitors: []
+    property var cursorThemes: []
     property string wallStatus: ""
     property string currentLayout: "scrolling"
     property int followMouse: 1
@@ -53,6 +54,7 @@ PanelWindow {
         opened = true
         scanWalls.running = true
         scanMonitors.running = true
+        scanCursors.running = true
         card.forceActiveFocus()
     }
 
@@ -169,12 +171,41 @@ PanelWindow {
 
     Process {
         id: scanMonitors
-        command: ["hyprctl", "monitors", "-j"]
+        command: Compositor.isHyprland
+            ? ["hyprctl", "monitors", "-j"]
+            : Compositor.isNiri
+              ? ["niri", "msg", "-j", "outputs"]
+              : ["sh", "-c", "echo '[]'"]
         property string buf: ""
         stdout: SplitParser { splitMarker: ""; onRead: d => scanMonitors.buf += d }
         onStarted: buf = ""
         onExited: {
-            try { win.monitors = JSON.parse(buf || "[]") } catch (e) { win.monitors = [] }
+            try {
+                const parsed = JSON.parse(buf || "[]")
+                if (Array.isArray(parsed)) win.monitors = parsed
+                else if (parsed && typeof parsed === "object") {
+                    win.monitors = Object.keys(parsed).map(k => ({
+                        name: k,
+                        description: parsed[k].make ? (parsed[k].make + " " + (parsed[k].model || "")) : k,
+                        width: parsed[k].logical?.width || 1920,
+                        height: parsed[k].logical?.height || 1080,
+                        refreshRate: 60,
+                        scale: parsed[k].logical?.scale || 1.0
+                    }))
+                }
+            } catch (e) { win.monitors = [] }
+        }
+    }
+
+    Process {
+        id: scanCursors
+        command: ["sh", "-c", "find /usr/share/icons \"$HOME/.local/share/icons\" \"$HOME/.icons\" -maxdepth 2 -type d -name cursors 2>/dev/null | xargs -r -n1 dirname | xargs -r -n1 basename | sort -u | head -n 20"]
+        property string buf: ""
+        stdout: SplitParser { splitMarker: ""; onRead: d => scanCursors.buf += d }
+        onStarted: buf = ""
+        onExited: {
+            const list = buf.split("\n").map(s => s.trim()).filter(Boolean)
+            win.cursorThemes = list.length > 0 ? list : ["Adwaita"]
         }
     }
 
@@ -851,6 +882,63 @@ PanelWindow {
                                 readout: Math.round(Config.panelOpacity * 100) + "%"
                                 onMoved: v => Config.preview("panelOpacity", Math.round(v * 100) / 100)
                             }
+
+                            SectionHead { text: "CURSOR" }
+
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 6
+                                    Text { text: "Cursor Theme"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Repeater {
+                                            model: win.cursorThemes
+                                            Rectangle {
+                                                required property string modelData
+                                                readonly property bool active: Config.cursorTheme === modelData
+                                                width: ctLbl.implicitWidth + 18
+                                                height: 26
+                                                radius: 13
+                                                color: active ? win.uiAccent : (ctm.containsMouse ? win.alpha(win.uiText, 0.12) : win.alpha(win.uiText, 0.06))
+                                                Text {
+                                                    id: ctLbl
+                                                    anchors.centerIn: parent
+                                                    text: modelData
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: 11
+                                                    font.weight: active ? Font.DemiBold : Font.Normal
+                                                    color: active ? Qt.darker(win.uiAccent, 3.2) : win.uiTextDim
+                                                }
+                                                MouseArea {
+                                                    id: ctm
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        Config.preview("cursorTheme", modelData)
+                                                        Compositor.setCursor(modelData, Config.cursorSize)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            SliderCard {
+                                sliderId: "cursorSize"
+                                label: "Cursor Size"
+                                desc: "Pointer size in pixels"
+                                value: Config.cursorSize
+                                minVal: 16; maxVal: 48
+                                readout: Config.cursorSize + " px"
+                                onMoved: v => {
+                                    const n = Math.round(v)
+                                    Config.preview("cursorSize", n)
+                                    Compositor.setCursor(Config.cursorTheme, n)
+                                }
+                            }
                         }
 
                         // ── WINDOWS TAB (matching your screenshot!) ──
@@ -893,6 +981,22 @@ PanelWindow {
                             visible: win.tab === 4
                             Layout.fillWidth: true
                             spacing: 10
+
+                            SectionHead { text: "DPI & SCALING" }
+
+                            SliderCard {
+                                sliderId: "dpi"
+                                label: "DPI"
+                                desc: "Font & UI DPI (96 = 100%)"
+                                value: Config.dpi
+                                minVal: 72; maxVal: 240
+                                readout: Config.dpi + " DPI"
+                                onMoved: v => {
+                                    const n = Math.round(v / 4) * 4
+                                    Config.preview("dpi", n)
+                                    Compositor.setDpi(n)
+                                }
+                            }
 
                             SectionHead { text: "SCREENS" }
 

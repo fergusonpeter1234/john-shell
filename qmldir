@@ -1,6 +1,7 @@
 singleton Theme 1.0 Theme.qml
 singleton Config 1.0 Config.qml
 singleton Distro 1.0 Distro.qml
+singleton Compositor 1.0 Compositor.qml
 Spring 1.0 Spring.qml
 SystemStats 1.0 SystemStats.qml
 MediaState 1.0 MediaState.qml

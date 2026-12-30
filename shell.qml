@@ -24,7 +24,7 @@ PanelWindow {
     readonly property real baseBarScale: baseUiScale / 0.8
     readonly property real panelScale: Math.max(1.0, baseBarScale * 0.82)
 
-    readonly property real uiScale: baseUiScale * Config.scaleOffset
+    readonly property real uiScale: baseUiScale * Config.scaleOffset * (Config.dpi / 96.0)
     readonly property real barScale: uiScale / 0.8
 
     readonly property int barHeight: Math.round(21 * barScale)
@@ -48,30 +48,41 @@ PanelWindow {
     readonly property bool muted: sinkReady ? sink.audio.muted : false
     PwObjectTracker { objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : [] }
 
+    function openSettings(tabIdx) {
+        activePanel = ""
+        settingsLoader.active = true
+        Qt.callLater(() => {
+            if (!settingsLoader.item) return
+            if (settingsLoader.item.opened && tabIdx === undefined) settingsLoader.item.cancelAndClose()
+            else settingsLoader.item.open(tabIdx !== undefined ? tabIdx : 0)
+        })
+    }
+
+    function openSetup() {
+        activePanel = ""
+        setupLoader.active = true
+        Qt.callLater(() => {
+            if (!setupLoader.item) return
+            if (setupLoader.item.opened) setupLoader.item.cancel()
+            else setupLoader.item.open()
+        })
+    }
+
+    function openSysInfo() {
+        activePanel = ""
+        sysInfoLoader.active = true
+        Qt.callLater(() => {
+            if (!sysInfoLoader.item) return
+            if (sysInfoLoader.item.opened) sysInfoLoader.item.close()
+            else sysInfoLoader.item.open()
+        })
+    }
+
     function togglePanel(name) {
-        if (name === "settings") {
-            activePanel = ""
-            if (settingsWin.opened) settingsWin.cancelAndClose()
-            else settingsWin.open(0)
-            return
-        }
-        if (name === "wallpapers") {
-            activePanel = ""
-            settingsWin.open(1)
-            return
-        }
-        if (name === "setup") {
-            activePanel = ""
-            if (setupWiz.opened) setupWiz.cancel()
-            else setupWiz.open()
-            return
-        }
-        if (name === "sysinfo") {
-            activePanel = ""
-            if (sysInfoWin.opened) sysInfoWin.close()
-            else sysInfoWin.open()
-            return
-        }
+        if (name === "settings") { openSettings(0); return }
+        if (name === "wallpapers") { openSettings(1); return }
+        if (name === "setup") { openSetup(); return }
+        if (name === "sysinfo") { openSysInfo(); return }
         if (name === "menu") {
             activePanel = ""
             sysMenu.toggle(logoItem.mapToItem(null, logoItem.width / 2, 0).x)
@@ -122,29 +133,32 @@ PanelWindow {
     MediaState { id: mediaState }
     WifiState { id: wifiState }
 
-    // Full-size centered floating Settings window (gentoolarp-shell style)
-    SettingsWindow {
-        id: settingsWin
-        wifi: wifiState
-        volume: bar.volume
-        muted: bar.muted
-        onWallpaperPicked: path => bar.setWallpaper(path)
-        onOpenSetupWizard: setupWiz.open()
-        onVolumeChangedByUser: val => bar.setVolume(val)
-        onMuteToggled: bar.toggleMute()
+    // Lazy-loaded heavy overlay windows (zero idle RAM until opened!)
+    LazyLoader {
+        id: settingsLoader
+        SettingsWindow {
+            wifi: wifiState
+            volume: bar.volume
+            muted: bar.muted
+            onWallpaperPicked: path => bar.setWallpaper(path)
+            onOpenSetupWizard: bar.openSetup()
+            onVolumeChangedByUser: val => bar.setVolume(val)
+            onMuteToggled: bar.toggleMute()
+        }
     }
 
-    // Docked left-side Setup Wizard (gentoolarp-shell style)
-    SetupWizard {
-        id: setupWiz
-        wifi: wifiState
-        hasBattery: stats.hasBattery
-        onWallpaperPicked: path => bar.setWallpaper(path)
+    LazyLoader {
+        id: setupLoader
+        SetupWizard {
+            wifi: wifiState
+            hasBattery: stats.hasBattery
+            onWallpaperPicked: path => bar.setWallpaper(path)
+        }
     }
 
-    // Floating centered "About this System" window (gentoolarp-shell style)
-    SystemInfoWindow {
-        id: sysInfoWin
+    LazyLoader {
+        id: sysInfoLoader
+        SystemInfoWindow {}
     }
 
     Timer {
@@ -548,8 +562,8 @@ PanelWindow {
         anchors.fill: parent
         topY: bar.barHeight + 8
         fontFamily: Theme.fontFamily
-        onSystemInfo: sysInfoWin.open()
+        onSystemInfo: bar.openSysInfo()
         onAppMenu: Quickshell.execDetached(["fuzzel"])
-        onOpenSettings: settingsWin.open(0)
+        onOpenSettings: bar.openSettings(0)
     }
 }

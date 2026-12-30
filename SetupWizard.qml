@@ -103,7 +103,7 @@ Scope {
     }
 
     function startDocked() {
-        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", "empty"])
+        Compositor.focusEmptyWorkspace()
         stageMode = "side"
         step = 0
         dir = 1
