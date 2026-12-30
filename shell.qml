@@ -258,24 +258,24 @@ PanelWindow {
         function scale(): string { return bar.screenH + "px -> uiScale=" + bar.uiScale.toFixed(2) + " barHeight=" + bar.barHeight + " panelScale=" + bar.panelScale.toFixed(2) }
     }
 
-    // Morphing shape — exact gentoolarp-shell structure: transparent Item + sibling glass Rectangle
+    // Morphing shape — flush Noctalia bar at morph=0, floating gentoolarp-shell rounded glass island at morph=1
     Item {
         id: shape
         readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
-        readonly property real targetRadius: bar.lastPanel === "media" ? 32 : bar.lastPanel === "media-big" ? 24 : Math.round(14 * bar.panelScale)
+        readonly property real targetRadius: bar.lastPanel === "media" ? 32 : 24
         readonly property real radius: Config.barRadius + (targetRadius - Config.barRadius) * Math.min(1, bar.morph)
 
         width: bar.width + (wSpring.value - bar.width) * bar.morph
         height: bar.barHeight + (hSpring.value - bar.barHeight) * bar.morph
         x: (bar.width - width) / 2
-        y: 0
+        y: 8 * Math.min(1, bar.morph)
         clip: true
 
         Rectangle {
             anchors.fill: parent
             radius: shape.radius
             color: Theme.colors.barGlass ?? Theme.colors.bg
-            opacity: Math.min(1.0, Config.barOpacity + 0.12 * Math.min(1, bar.morph))
+            opacity: Math.min(0.52, Config.barOpacity + 0.08 * Math.min(1, bar.morph))
             Behavior on color { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
         }
 
