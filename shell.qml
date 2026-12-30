@@ -229,27 +229,25 @@ PanelWindow {
         function scale(): string { return bar.screenH + "px -> uiScale=" + bar.uiScale.toFixed(2) + " barHeight=" + bar.barHeight + " panelScale=" + bar.panelScale.toFixed(2) }
     }
 
-    // Morphing shape (Noctalia flat edge-to-edge bar at morph=0, rounded panel at morph=1)
-    Rectangle {
+    // Morphing shape — exact gentoolarp-shell structure: transparent Item + sibling glass Rectangle
+    Item {
         id: shape
         readonly property real contentShown: Math.max(0, Math.min(1, (bar.morph - 0.32) / 0.55))
+        readonly property real radius: Config.barRadius + (Math.round(14 * bar.panelScale) - Config.barRadius) * Math.min(1, bar.morph)
 
         width: bar.width + (wSpring.value - bar.width) * bar.morph
         height: bar.barHeight + (hSpring.value - bar.barHeight) * bar.morph
         x: (bar.width - width) / 2
         y: 0
-        radius: Config.barRadius + (Math.round(11 * bar.panelScale) - Config.barRadius) * Math.min(1, bar.morph)
         clip: true
-        color: {
-            const c = Qt.color(Theme.colors.barGlass ?? Theme.colors.bg)
-            // Keep the exact same frosted glass color & blur as the bar when morphed (+0.06 subtle lift for legibility)
-            const op = Math.min(1.0, Config.barOpacity + 0.06 * Math.min(1, bar.morph))
-            return Qt.rgba(c.r, c.g, c.b, op)
-        }
-        border.width: bar.morph > 0.05 ? 1 : 0
-        border.color: Qt.rgba(1, 1, 1, 0.22 * Math.min(1, bar.morph))
 
-        Behavior on color { ColorAnimation { duration: 180 } }
+        Rectangle {
+            anchors.fill: parent
+            radius: shape.radius
+            color: Theme.colors.barGlass ?? Theme.colors.bg
+            opacity: Math.min(1.0, Config.barOpacity + 0.12 * Math.min(1, bar.morph))
+            Behavior on color { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        }
 
         MouseArea { anchors.fill: parent; enabled: bar.panelOpen }
 
