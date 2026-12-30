@@ -151,7 +151,7 @@ def extract_palette(path: pathlib.Path) -> dict:
     total = sum(smooth)
 
     if not total or smooth[best] < total * 0.004:
-        accent_l, accent_c, accent_h = 0.78, 0.012, 250.0
+        accent_l, accent_c, accent_h = 0.70, 0.012, 250.0
     else:
         near = [
             (l, c)
@@ -160,25 +160,27 @@ def extract_palette(path: pathlib.Path) -> dict:
         ]
         near.sort(key=lambda e: -e[1])
         near = near[: max(1, len(near) // 3)]
-        accent_l = max(0.62, min(0.78, sum(e[0] for e in near) / len(near)))
-        accent_c = max(0.08, min(0.16, (sum(e[1] for e in near) / len(near)) * 1.15))
+        # Exact gentoolarp-shell OKLCH accent & glass lightness/chroma formula
+        accent_l = max(0.58, min(0.76, sum(e[0] for e in near) / len(near)))
+        accent_c = max(0.09, min(0.18, (sum(e[1] for e in near) / len(near)) * 1.2))
         accent_h = best * 5 + 2.5
 
     calm = min(1.0, accent_c / 0.09)
     warn_h = 88.0 if min((accent_h - 88) % 360, (88 - accent_h) % 360) > 25 else 65.0
+    accent_hex = hex_of(accent_l, accent_c, accent_h)
 
     return {
-        "bg": hex_of(0.16, 0.018 * calm, accent_h),
-        "barGlass": hex_of(0.52, 0.11 * calm, accent_h),
-        "surface": hex_of(0.22, 0.022 * calm, accent_h),
-        "fg": hex_of(0.95, 0.010 * calm, accent_h),
-        "muted": hex_of(0.74, 0.022 * calm, accent_h),
-        "accent": hex_of(accent_l, accent_c, accent_h),
-        "accentText": hex_of(0.16, 0.018 * calm, accent_h),
-        "good": hex_of(0.79, 0.10, 145.0),
-        "warn": hex_of(0.84, 0.12, warn_h),
-        "crit": hex_of(0.76, 0.14, 22.0),
-        "barOpacity": 0.24,
+        "bg": hex_of(0.34, 0.065 * calm, accent_h),
+        "barGlass": accent_hex,
+        "surface": hex_of(0.44, 0.09 * calm, accent_h),
+        "fg": hex_of(0.97, 0.014 * calm, accent_h),
+        "muted": hex_of(0.86, 0.05 * calm, accent_h),
+        "accent": hex_of(max(accent_l, 0.72), max(accent_c, 0.12) * calm, accent_h),
+        "accentText": hex_of(0.20, 0.03 * calm, accent_h),
+        "good": hex_of(0.84, 0.10, 145.0),
+        "warn": hex_of(0.86, 0.15, warn_h),
+        "crit": hex_of(0.69, 0.18, 18.0),
+        "barOpacity": 0.40,
         "panelOpacity": 0.52,
     }
 
