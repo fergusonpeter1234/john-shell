@@ -63,14 +63,14 @@ Item {
 
     onPaceChanged: if (pace === "idle") { frameIndex = 0; frameElapsed = 0 }
 
-    // Solid blurred halo behind the cat (same unclipped pill-glow technique as Workspaces)
+    // Solid blurred halo behind the cat: follows Theme.colors.accent (warn > 50%, crit > 80%)
     Rectangle {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -root.bounceLift * root.catSize
         width: glyph.implicitWidth + 6
         height: root.catSize
         radius: height / 2
-        color: root.pace === "idle" ? Theme.colors.accent : root.tint
+        color: root.cpu > 80 ? Theme.colors.crit : root.cpu > 50 ? Theme.colors.warn : Theme.colors.accent
         opacity: root.pace === "idle" ? 0.62 : root.pace === "walking" ? 0.78 : 0.92
         z: -1
         Behavior on opacity { NumberAnimation { duration: 250 } }
