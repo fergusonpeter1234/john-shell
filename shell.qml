@@ -169,7 +169,132 @@ PanelWindow {
     CalendarStore {
         id: calendarStore
         onEventDue: (key, label) => {
-            Quickshell.execDetached(["notify-send", "Calendar Reminder", label !== "" ? label : ("Marked day: " + key)])
+            const niceDate = Qt.formatDate(calendarStore.dateFor(key), "ddd, MMM d")
+            const body = (label && label.trim() !== "") ? label.trim() : ("Marked date: " + niceDate)
+            bar.showCalToast("Calendar · " + niceDate, body)
+            if (Deps.hasNotifySend) {
+                Quickshell.execDetached(["notify-send", "-a", "john-shell", "Calendar · " + niceDate, body])
+            }
+        }
+    }
+
+    // Built-in frosted-glass notification toast (works even without mako/dunst/swaync!)
+    property string calToastTitle: ""
+    property string calToastBody: ""
+    property bool calToastOpen: false
+
+    function showCalToast(title, body) {
+        calToastTitle = title
+        calToastBody = body
+        calToastOpen = true
+        calToastTimer.restart()
+    }
+
+    Timer {
+        id: calToastTimer
+        interval: 8000
+        onTriggered: if (!calToastWin.hovered) bar.calToastOpen = false
+    }
+
+    PanelWindow {
+        id: calToastWin
+        property bool hovered: toastMouse.containsMouse
+        anchors { top: true; right: true }
+        margins { top: Config.barMarginTop + bar.barHeight + 12; right: 14 }
+        implicitWidth: 330
+        implicitHeight: toastCard.implicitHeight + 16
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-lite"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        color: "transparent"
+        visible: toastSpring.value > 0.01
+
+        Spring { id: toastSpring; target: bar.calToastOpen ? 1 : 0; omega: 20; zeta: 0.82 }
+
+        Rectangle {
+            id: toastCard
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: (1 - toastSpring.value) * -28
+            width: parent.width - 8
+            implicitHeight: toastRow.implicitHeight + 26
+            radius: 16
+            opacity: Math.max(0, Math.min(1, toastSpring.value))
+            scale: 0.92 + 0.08 * toastSpring.value
+            color: Qt.rgba(Qt.color(Theme.colors.bg ?? "#141418").r, Qt.color(Theme.colors.bg ?? "#141418").g, Qt.color(Theme.colors.bg ?? "#141418").b, 0.72)
+            border.width: 1
+            border.color: Qt.rgba(Qt.color(Theme.colors.accent ?? "#89b4fa").r, Qt.color(Theme.colors.accent ?? "#89b4fa").g, Qt.color(Theme.colors.accent ?? "#89b4fa").b, 0.55)
+
+            RowLayout {
+                id: toastRow
+                anchors.fill: parent
+                anchors.margins: 13
+                spacing: 12
+
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignTop
+                    radius: 10
+                    color: Qt.rgba(Qt.color(Theme.colors.accent ?? "#89b4fa").r, Qt.color(Theme.colors.accent ?? "#89b4fa").g, Qt.color(Theme.colors.accent ?? "#89b4fa").b, 0.22)
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\uF073"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                        color: Theme.colors.accent
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Text {
+                        Layout.fillWidth: true
+                        text: bar.calToastTitle
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: Theme.colors.accent
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: bar.calToastBody
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        color: Theme.colors.fg
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignTop
+                    text: "\uF00D"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    color: Theme.colors.muted
+                    MouseArea {
+                        anchors.fill: parent; anchors.margins: -6
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.calToastOpen = false
+                    }
+                }
+            }
+
+            MouseArea {
+                id: toastMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onExited: if (bar.calToastOpen) calToastTimer.restart()
+                onClicked: mouse => {
+                    bar.calToastOpen = false
+                    if (mouse.button === Qt.LeftButton) bar.togglePanel("calendar")
+                }
+            }
         }
     }
 

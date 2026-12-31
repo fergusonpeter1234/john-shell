@@ -63,7 +63,25 @@ Scope {
         const m = Object.assign({}, marks)
         m[key] = text
         marks = m
+        // If editing today's note, re-arm today's notification so it fires with the updated note
+        if (key === keyFor(new Date()) && text.trim() !== "") {
+            const n = Object.assign({}, notified)
+            delete n[key]
+            notified = n
+            noteDueTimer.pendingKey = key
+            noteDueTimer.restart()
+        }
         save()
+    }
+
+    Timer {
+        id: noteDueTimer
+        property string pendingKey: ""
+        interval: 1500
+        onTriggered: {
+            if (pendingKey !== "" && store.has(pendingKey)) store.checkDue(new Date())
+            pendingKey = ""
+        }
     }
     function clear() {
         if (!Object.keys(marks).length) return
@@ -98,6 +116,8 @@ Scope {
         const k = keyFor(now)
         pruneNotified(k)
         if (!has(k) || notified[k]) return
+        // If today was just marked seconds ago and user is still typing a note, wait for noteDueTimer
+        if (noteDueTimer.running && noteDueTimer.pendingKey === k) return
         const n = Object.assign({}, notified)
         n[k] = true
         notified = n
