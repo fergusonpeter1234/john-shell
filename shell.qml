@@ -661,6 +661,14 @@ PanelWindow {
                 }
             }
 
+            function widgetActive(id) {
+                if (id === "cat") return Config.showCat
+                if (id === "media") return Config.showMedia && mediaState.active && mediaState.title !== ""
+                if (id === "battery") return Config.showBattery && stats.hasBattery
+                if (id === "brightness") return brightnessState.available
+                return true
+            }
+
             // START (Left)
             Row {
                 anchors.left: parent.left
@@ -672,8 +680,9 @@ PanelWindow {
                     Loader {
                         required property string modelData
                         anchors.verticalCenter: parent.verticalCenter
+                        active: barContent.widgetActive(modelData)
+                        visible: active
                         sourceComponent: barContent.widgetComponent(modelData)
-                        visible: item ? item.visible : false
                     }
                 }
             }
@@ -687,8 +696,9 @@ PanelWindow {
                     Loader {
                         required property string modelData
                         anchors.verticalCenter: parent.verticalCenter
+                        active: barContent.widgetActive(modelData)
+                        visible: active
                         sourceComponent: barContent.widgetComponent(modelData)
-                        visible: item ? item.visible : false
                     }
                 }
 
@@ -728,8 +738,9 @@ PanelWindow {
                     Loader {
                         required property string modelData
                         anchors.verticalCenter: parent.verticalCenter
+                        active: barContent.widgetActive(modelData)
+                        visible: active
                         sourceComponent: barContent.widgetComponent(modelData)
-                        visible: item ? item.visible : false
                     }
                 }
             }
