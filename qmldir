@@ -31,3 +31,4 @@ PowerVortex 1.0 PowerVortex.qml
 TimerState 1.0 TimerState.qml
 TimerPanel 1.0 TimerPanel.qml
 CpuPanel 1.0 CpuPanel.qml
+SysMonPanel 1.0 SysMonPanel.qml

@@ -36,6 +36,7 @@ QtObject {
         monitorScales: ({}),
         powerAnimation: "crt",
         powerAnimSpeed: 1.0,
+        hoverEffect: true,
         barLeft: ["logo", "workspaces"],
         barCenter: ["cat", "clock"],
         barRight: ["media", "network", "battery", "volume"],
@@ -77,6 +78,7 @@ QtObject {
         return (s === "crt" || s === "fade" || s === "off") ? s : "crt"
     }
     readonly property real powerAnimSpeed: Math.max(0.5, Math.min(2.0, Number(val("powerAnimSpeed") || 1.0)))
+    readonly property bool hoverEffect: val("hoverEffect") !== false
     readonly property var barLeft: Array.isArray(val("barLeft")) ? val("barLeft") : defaults.barLeft
     readonly property var barCenter: Array.isArray(val("barCenter")) ? val("barCenter") : defaults.barCenter
     readonly property var barRight: Array.isArray(val("barRight")) ? val("barRight") : defaults.barRight

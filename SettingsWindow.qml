@@ -900,6 +900,14 @@ FloatingWindow {
                                 PillToggle { checked: Config.clock24h; onToggled: Config.preview("clock24h", !Config.clock24h) }
                             }
                             CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Button hover effect"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Springy highlight & scale-up on bar buttons"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                PillToggle { checked: Config.hoverEffect; onToggled: Config.preview("hoverEffect", !Config.hoverEffect) }
+                            }
+                            CardRow {
                                 Text { Layout.fillWidth: true; text: "Show CPU cat"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
                                 PillToggle { checked: Config.showCat; onToggled: Config.preview("showCat", !Config.showCat) }
                             }

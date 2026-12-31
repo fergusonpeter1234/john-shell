@@ -116,8 +116,39 @@ PanelWindow {
         ])
     }
 
-    function runAction(actionId, anchorX) {
+    function runAction(actionId, anchorX, andList) {
         if (!actionId || actionId === "none") return
+        const extras = Array.isArray(andList) ? andList : []
+        const telemetry = ["cpu", "ram", "temp", "disk", "netspeed"]
+
+        // Compatible AND combos!
+        if (actionId === "sysmon") {
+            sysMonPanel.modules = ["cpu", "ram", "temp", "disk", "netspeed"]
+            togglePanel("sysmon")
+            return
+        }
+        if (telemetry.indexOf(actionId) >= 0) {
+            const mods = [actionId].concat(extras.filter(x => telemetry.indexOf(x) >= 0 && x !== actionId))
+            if (mods.length === 1 && mods[0] === "cpu") {
+                togglePanel("cpu")
+            } else {
+                sysMonPanel.modules = mods
+                togglePanel("sysmon")
+            }
+            return
+        }
+        if ((actionId === "brightness" && extras.indexOf("nightlight") >= 0)
+            || (actionId === "nightlight" && extras.indexOf("brightness") >= 0)) {
+            brightnessPanel.forceNightLight = true
+            togglePanel("brightness")
+            return
+        }
+        if ((actionId === "volume" && extras.indexOf("media") >= 0)
+            || (actionId === "media" && extras.indexOf("volume") >= 0)) {
+            togglePanel("media-big")
+            return
+        }
+
         if (actionId === "mute") { toggleMute(); return }
         if (actionId === "playpause") { mediaState.toggle(); return }
         if (actionId === "screenshot") { takeScreenshot(); return }
@@ -133,6 +164,7 @@ PanelWindow {
             sysMenu.toggle(anchorX !== undefined ? anchorX : (bar.barPad + 12))
             return
         }
+        if (actionId === "brightness") brightnessPanel.forceNightLight = false
         togglePanel(actionId)
     }
 
@@ -144,7 +176,8 @@ PanelWindow {
                   : mouseButton === Qt.MiddleButton ? (defaultMiddle || "none")
                   : (defaultLeft || "none")
         const chosen = Config.widgetOpt(widgetId, key, "default")
-        runAction(chosen === "default" ? def : chosen, anchorX)
+        const ands = chosen === "default" ? [] : (Config.widgetOpt(widgetId, key + "And", []) || [])
+        runAction(chosen === "default" ? def : chosen, anchorX, ands)
     }
 
     function togglePanel(name) {
@@ -166,7 +199,7 @@ PanelWindow {
         lastPanel = name
         activePanel = name
         if (fresh) {
-            wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); volMix.snap(); brightMix.snap(); cpuMix.snap(); timerMix.snap()
+            wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); volMix.snap(); brightMix.snap(); cpuMix.snap(); sysMonMix.snap(); timerMix.snap()
             wSpring.snap(); hSpring.snap()
         }
         if (name === "wifi") wifiPanel.reset()
@@ -176,6 +209,7 @@ PanelWindow {
         else if (name === "volume") volumePanel.reset()
         else if (name === "brightness") brightnessPanel.reset()
         else if (name === "cpu") cpuPanel.reset()
+        else if (name === "sysmon") sysMonPanel.reset()
         else if (name === "timer") timerPanel.reset()
     }
 
@@ -446,6 +480,7 @@ PanelWindow {
         volumePanel.implicitHeight,
         brightnessPanel.implicitHeight,
         cpuPanel.implicitHeight,
+        sysMonPanel.implicitHeight,
         timerPanel.implicitHeight,
         sysMenu.maxHeight
     ) + 24
@@ -459,6 +494,7 @@ PanelWindow {
               : bar.lastPanel === "volume" ? volumePanel.implicitWidth
               : bar.lastPanel === "brightness" ? brightnessPanel.implicitWidth
               : bar.lastPanel === "cpu" ? cpuPanel.implicitWidth
+              : bar.lastPanel === "sysmon" ? sysMonPanel.implicitWidth
               : bar.lastPanel === "timer" ? timerPanel.implicitWidth
               : calPanel.implicitWidth
     }
@@ -471,6 +507,7 @@ PanelWindow {
               : bar.lastPanel === "volume" ? volumePanel.implicitHeight
               : bar.lastPanel === "brightness" ? brightnessPanel.implicitHeight
               : bar.lastPanel === "cpu" ? cpuPanel.implicitHeight
+              : bar.lastPanel === "sysmon" ? sysMonPanel.implicitHeight
               : bar.lastPanel === "timer" ? timerPanel.implicitHeight
               : calPanel.implicitHeight
     }
@@ -534,6 +571,7 @@ PanelWindow {
         Spring { id: volMix; target: bar.lastPanel === "volume" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: brightMix; target: bar.lastPanel === "brightness" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: cpuMix; target: bar.lastPanel === "cpu" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: sysMonMix; target: bar.lastPanel === "sysmon" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: timerMix; target: bar.lastPanel === "timer" ? 1 : 0; omega: 22; zeta: 1 }
 
         WifiPanel {
@@ -613,10 +651,11 @@ PanelWindow {
 
         BrightnessPanel {
             id: brightnessPanel
+            property bool forceNightLight: false
             anchors.horizontalCenter: parent.horizontalCenter
             level: brightnessState.level
             available: brightnessState.available
-            showNightLight: Config.widgetOpt("brightness", "showNightLight", true)
+            showNightLight: forceNightLight || Config.widgetOpt("brightness", "showNightLight", true)
             nightLightOn: Config.nightLight
             nightLightTemp: Config.nightLightTemp
             uiScale: bar.panelScale
@@ -650,6 +689,18 @@ PanelWindow {
             opacity: shape.contentShown * cpuMix.value
             visible: bar.morph > 0.01 && cpuMix.value > 0.01
             enabled: bar.activePanel === "cpu"
+            onDismissed: bar.activePanel = ""
+        }
+
+        SysMonPanel {
+            id: sysMonPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            stats: stats
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * sysMonMix.value
+            visible: bar.morph > 0.01 && sysMonMix.value > 0.01
+            enabled: bar.activePanel === "sysmon"
             onDismissed: bar.activePanel = ""
         }
 
@@ -700,7 +751,11 @@ PanelWindow {
                 case "nightlight": return wNightlight
                 case "brightness": return wBrightness
                 case "timer": return wTimer
+                case "sysmon": return wSysmon
                 case "ram": return wRam
+                case "temp": return wTemp
+                case "disk": return wDisk
+                case "netspeed": return wNetspeed
                 case "lock": return wLock
                 case "screenshot": return wScreenshot
                 case "power": return wPower
@@ -800,15 +855,15 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: (lm.containsMouse || sysMenu.opened) ? 1.0 : 0.0
-                        scale: lm.pressed ? 0.85 : (lm.containsMouse || sysMenu.opened) ? 1.15 : 1.0
+                        opacity: Config.hoverEffect && (lm.containsMouse || sysMenu.opened) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (lm.pressed ? 0.85 : (lm.containsMouse || sysMenu.opened) ? 1.15 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Text {
                         anchors.centerIn: parent; text: Distro.glyph
                         font.family: Theme.fontFamily; font.pixelSize: bar.logoPx; color: Theme.colors.fg
-                        scale: lm.pressed ? 0.82 : (lm.containsMouse || sysMenu.opened) ? 1.2 : 1.0
+                        scale: Config.hoverEffect ? (lm.pressed ? 0.82 : (lm.containsMouse || sysMenu.opened) ? 1.2 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.8 } }
                     }
                     MouseArea {
@@ -831,14 +886,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: cm.containsMouse ? 1.0 : 0.0
-                        scale: cm.pressed ? 0.88 : cm.containsMouse ? 1.18 : 1.0
+                        opacity: (Config.hoverEffect && cm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (cm.pressed ? 0.88 : cm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Row {
                         id: catRow; spacing: bar.iconGap
-                        scale: cm.pressed ? 0.88 : cm.containsMouse ? 1.18 : 1.0
+                        scale: Config.hoverEffect ? (cm.pressed ? 0.88 : cm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                         CpuCat {
                             id: barCat; anchors.verticalCenter: parent.verticalCenter
@@ -867,8 +922,8 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: clkm.containsMouse ? 1.0 : 0.0
-                        scale: clkm.pressed ? 0.94 : clkm.containsMouse ? 1.08 : 1.0
+                        opacity: (Config.hoverEffect && clkm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (clkm.pressed ? 0.94 : clkm.containsMouse ? 1.08 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
@@ -879,7 +934,7 @@ PanelWindow {
                             ? Qt.formatDateTime(bar.currentTime, showDate ? "HH:mm | dddd, MMMM d" : "HH:mm")
                             : (bar.currentTime.getHours() % 12 || 12) + ":" + Qt.formatDateTime(bar.currentTime, showDate ? "mm AP | dddd, MMMM d" : "mm AP")
                         font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg
-                        scale: clkm.pressed ? 0.94 : clkm.containsMouse ? 1.08 : 1.0
+                        scale: Config.hoverEffect ? (clkm.pressed ? 0.94 : clkm.containsMouse ? 1.08 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     MouseArea {
@@ -912,14 +967,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: wm.containsMouse ? 1.0 : 0.0
-                        scale: wm.pressed ? 0.92 : wm.containsMouse ? 1.1 : 1.0
+                        opacity: (Config.hoverEffect && wm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (wm.pressed ? 0.92 : wm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: wr; spacing: bar.iconGap
-                        scale: wm.pressed ? 0.92 : wm.containsMouse ? 1.1 : 1.0
+                        scale: Config.hoverEffect ? (wm.pressed ? 0.92 : wm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -977,14 +1032,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: vm.containsMouse ? 1.0 : 0.0
-                        scale: vm.pressed ? 0.92 : vm.containsMouse ? 1.12 : 1.0
+                        opacity: (Config.hoverEffect && vm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (vm.pressed ? 0.92 : vm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: vr; spacing: bar.iconGap
-                        scale: vm.pressed ? 0.92 : vm.containsMouse ? 1.12 : 1.0
+                        scale: Config.hoverEffect ? (vm.pressed ? 0.92 : vm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1064,14 +1119,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: brm.containsMouse ? 1.0 : 0.0
-                        scale: brm.pressed ? 0.92 : brm.containsMouse ? 1.12 : 1.0
+                        opacity: (Config.hoverEffect && brm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (brm.pressed ? 0.92 : brm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: brr; spacing: bar.iconGap
-                        scale: brm.pressed ? 0.92 : brm.containsMouse ? 1.12 : 1.0
+                        scale: Config.hoverEffect ? (brm.pressed ? 0.92 : brm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF185"; font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Config.nightLight ? Theme.colors.warn : Theme.colors.fg }
                         Text { visible: Config.widgetOpt("brightness", "showPct", true); anchors.verticalCenter: parent.verticalCenter; text: brightnessState.level + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
@@ -1144,6 +1199,111 @@ PanelWindow {
                         id: ramM; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: m => bar.handleWidgetClick("ram", m.button, "cpu", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
+                    }
+                }
+            }
+
+            Component {
+                id: wSysmon
+                Item {
+                    implicitWidth: smr.implicitWidth; implicitHeight: smr.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (Config.hoverEffect && smm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (smm.pressed ? 0.9 : smm.containsMouse ? 1.12 : 1.0) : 1.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.3 } }
+                    }
+                    Row {
+                        id: smr; spacing: bar.iconGap
+                        scale: Config.hoverEffect ? (smm.pressed ? 0.9 : smm.containsMouse ? 1.12 : 1.0) : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.3 } }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF012A); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.accent }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: Math.round(stats.cpu) + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                    }
+                    MouseArea {
+                        id: smm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: m => bar.handleWidgetClick("sysmon", m.button, "sysmon", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
+                    }
+                }
+            }
+
+            Component {
+                id: wTemp
+                Item {
+                    implicitWidth: tmpr.implicitWidth; implicitHeight: tmpr.implicitHeight
+                    readonly property color tc: stats.tempC > 82 ? Theme.colors.crit : stats.tempC > 68 ? Theme.colors.warn : Theme.colors.fg
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (Config.hoverEffect && tmpm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (tmpm.pressed ? 0.92 : tmpm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                    }
+                    Row {
+                        id: tmpr; spacing: bar.iconGap
+                        scale: Config.hoverEffect ? (tmpm.pressed ? 0.92 : tmpm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF050F); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: tc }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.tempC > 0 ? (stats.tempC + "°C") : "—"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: tc }
+                    }
+                    MouseArea {
+                        id: tmpm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: m => bar.handleWidgetClick("temp", m.button, "sysmon", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
+                    }
+                }
+            }
+
+            Component {
+                id: wDisk
+                Item {
+                    implicitWidth: dskr.implicitWidth; implicitHeight: dskr.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (Config.hoverEffect && dskm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (dskm.pressed ? 0.92 : dskm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                    }
+                    Row {
+                        id: dskr; spacing: bar.iconGap
+                        scale: Config.hoverEffect ? (dskm.pressed ? 0.92 : dskm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF02CA); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: stats.diskPct > 90 ? Theme.colors.crit : Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.diskPct + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                    }
+                    MouseArea {
+                        id: dskm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: m => bar.handleWidgetClick("disk", m.button, "sysmon", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
+                    }
+                }
+            }
+
+            Component {
+                id: wNetspeed
+                Item {
+                    implicitWidth: nsr.implicitWidth; implicitHeight: nsr.implicitHeight
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (Config.hoverEffect && nsm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (nsm.pressed ? 0.92 : nsm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                    }
+                    Row {
+                        id: nsr; spacing: bar.iconGap
+                        scale: Config.hoverEffect ? (nsm.pressed ? 0.92 : nsm.containsMouse ? 1.1 : 1.0) : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF06F3); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.accent }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "↓" + stats.formatSpeed(stats.netDownKbs); font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                    }
+                    MouseArea {
+                        id: nsm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: m => bar.handleWidgetClick("netspeed", m.button, "sysmon", "wifi", "none", parent.mapToItem(null, parent.width / 2, 0).x)
                     }
                 }
             }

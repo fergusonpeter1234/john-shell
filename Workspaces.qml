@@ -144,7 +144,7 @@ Row {
                     : Qt.rgba(Qt.color(Theme.colors.fg).r, Qt.color(Theme.colors.fg).g, Qt.color(Theme.colors.fg).b, 0.22)
             border.width: showActiveBadge ? 1 : 0
             border.color: Theme.colors.accent
-            scale: wsMouse.pressed ? 0.88 : wsMouse.containsMouse ? (pill.showActiveBadge ? 1.12 : 1.25) : 1.0
+            scale: Config.hoverEffect ? (wsMouse.pressed ? 0.88 : wsMouse.containsMouse ? (pill.showActiveBadge ? 1.12 : 1.25) : 1.0) : 1.0
 
             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }

@@ -29,7 +29,11 @@ PanelWindow {
         { id: "nightlight", name: "Night Light",  glyph: "\uF186",                     desc: "Blue-light filter toggle" },
         { id: "brightness", name: "Brightness",   glyph: "\uF185",                     desc: "Backlight slider & scroll" },
         { id: "timer",      name: "Timer",        glyph: "\uF2F2",                     desc: "Multi-timer & stopwatch" },
+        { id: "sysmon",     name: "Sys Monitor",  glyph: String.fromCodePoint(0xF012A),desc: "Riced graphs & telemetry" },
         { id: "ram",        name: "RAM",          glyph: String.fromCodePoint(0xF035B),desc: "Live memory usage" },
+        { id: "temp",       name: "CPU Temp",     glyph: String.fromCodePoint(0xF050F),desc: "Live temperature (°C)" },
+        { id: "disk",       name: "Disk",         glyph: String.fromCodePoint(0xF02CA),desc: "Root storage usage %" },
+        { id: "netspeed",   name: "Net Speed",    glyph: String.fromCodePoint(0xF06F3),desc: "Live download / upload" },
         { id: "lock",       name: "Lock",         glyph: String.fromCodePoint(0xF033E),desc: "1-click Wayland lock" },
         { id: "screenshot", name: "Screenshot",   glyph: "\uF030",                     desc: "Region capture" },
         { id: "power",      name: "Power",        glyph: String.fromCodePoint(0xF0425),desc: "Quick control menu" }
@@ -63,7 +67,12 @@ PanelWindow {
     readonly property var actionChoices: [
         { id: "default",    label: "Default" },
         { id: "none",       label: "None" },
-        { id: "cpu",        label: "CPU / RAM" },
+        { id: "sysmon",     label: "Sys Monitor" },
+        { id: "cpu",        label: "CPU" },
+        { id: "ram",        label: "RAM" },
+        { id: "temp",       label: "Temp" },
+        { id: "disk",       label: "Disk" },
+        { id: "netspeed",   label: "Net Speed" },
         { id: "calendar",   label: "Calendar" },
         { id: "media",      label: "Media" },
         { id: "media-big",  label: "Vinyl Deck" },
@@ -79,6 +88,30 @@ PanelWindow {
         { id: "screenshot", label: "Screenshot" },
         { id: "playpause",  label: "Play/Pause" }
     ]
+
+    function compatibleAnds(primary) {
+        const telemetry = ["cpu", "ram", "temp", "disk", "netspeed"]
+        if (telemetry.indexOf(primary) >= 0) return telemetry.filter(x => x !== primary)
+        if (primary === "brightness") return ["nightlight"]
+        if (primary === "nightlight") return ["brightness"]
+        if (primary === "volume") return ["media"]
+        if (primary === "media") return ["volume"]
+        return []
+    }
+
+    function actionLabel(id) {
+        for (let i = 0; i < actionChoices.length; i++) if (actionChoices[i].id === id) return actionChoices[i].label
+        return id
+    }
+
+    function toggleAndAction(widgetId, btnKey, targetId) {
+        const andKey = btnKey + "And"
+        const cur = (Config.widgetOpt(widgetId, andKey, []) || []).slice()
+        const idx = cur.indexOf(targetId)
+        if (idx >= 0) cur.splice(idx, 1)
+        else cur.push(targetId)
+        Config.previewWidgetOpt(widgetId, andKey, cur)
+    }
 
     readonly property color baseCol: Qt.color(Theme.colors.barGlass ?? Theme.colors.accent ?? "#89b4fa")
     readonly property color accent: Qt.hsla(baseCol.hslHue, Math.max(baseCol.hslSaturation, 0.55), Math.max(baseCol.hslLightness, 0.65), 1)
@@ -620,7 +653,61 @@ PanelWindow {
                             }
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: Config.previewWidgetOpt(cust.inspectedId, cust.activeBtnTab, modelData.id)
+                                onClicked: {
+                                    Config.previewWidgetOpt(cust.inspectedId, cust.activeBtnTab, modelData.id)
+                                    // Clear any now-incompatible AND selections when primary changes
+                                    const allowed = cust.compatibleAnds(modelData.id)
+                                    const prevAnd = Config.widgetOpt(cust.inspectedId, cust.activeBtnTab + "And", []) || []
+                                    const kept = prevAnd.filter(x => allowed.indexOf(x) >= 0)
+                                    Config.previewWidgetOpt(cust.inspectedId, cust.activeBtnTab + "And", kept)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Smart "AND" combo row (only shows actions compatible with the chosen primary action!)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    readonly property string primaryAct: Config.widgetOpt(cust.inspectedId, cust.activeBtnTab, "default")
+                    readonly property var compat: cust.compatibleAnds(primaryAct)
+                    readonly property var curAnds: Config.widgetOpt(cust.inspectedId, cust.activeBtnTab + "And", []) || []
+
+                    Text {
+                        text: "AND (+):"
+                        font.family: Theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0; color: cust.accent
+                    }
+
+                    Text {
+                        visible: parent.compat.length === 0
+                        text: "Pick CPU, RAM, Temp, Disk, Net Speed, Brightness, or Volume to combine compatible actions"
+                        font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fgDim; opacity: 0.7
+                        elide: Text.ElideRight; Layout.fillWidth: true
+                    }
+
+                    Flow {
+                        visible: parent.compat.length > 0
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Repeater {
+                            model: parent.parent.compat
+                            Rectangle {
+                                required property string modelData
+                                readonly property bool on: (Config.widgetOpt(cust.inspectedId, cust.activeBtnTab + "And", []) || []).indexOf(modelData) >= 0
+                                width: andL.implicitWidth + 18; height: 24; radius: 12
+                                color: on ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.36) : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1; border.color: on ? cust.accent : Qt.rgba(1, 1, 1, 0.12)
+                                Text {
+                                    id: andL; anchors.centerIn: parent
+                                    text: (parent.on ? "\uF00C " : "+ ") + cust.actionLabel(modelData)
+                                    font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: parent.on ? Font.DemiBold : Font.Normal
+                                    color: parent.on ? cust.fg : cust.fgDim
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: cust.toggleAndAction(cust.inspectedId, cust.activeBtnTab, modelData)
+                                }
                             }
                         }
                     }
@@ -660,9 +747,16 @@ PanelWindow {
                         color: cust.fg
                     }
 
-                    // Quick inline Float / Scale / Radius steppers
+                    // Quick inline Hover / Float / Scale / Radius steppers
                     Row {
                         spacing: 8
+                        Rectangle {
+                            width: hovLbl.implicitWidth + 16; height: 28; radius: 14
+                            color: Config.hoverEffect ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.30) : Qt.rgba(1, 1, 1, 0.07)
+                            border.width: 1; border.color: Config.hoverEffect ? cust.accent : Qt.rgba(1, 1, 1, 0.1)
+                            Text { id: hovLbl; anchors.centerIn: parent; text: "Hover " + (Config.hoverEffect ? "On" : "Off"); font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.preview("hoverEffect", !Config.hoverEffect) }
+                        }
                         Repeater {
                             model: [
                                 { label: "Scale " + Math.round(Config.scaleOffset * 100) + "%", minus: () => Config.preview("scaleOffset", Math.max(0.75, Math.round((Config.scaleOffset - 0.05) * 20) / 20)), plus: () => Config.preview("scaleOffset", Math.min(1.4, Math.round((Config.scaleOffset + 0.05) * 20) / 20)) },
