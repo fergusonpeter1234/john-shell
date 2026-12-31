@@ -12,8 +12,10 @@ Item {
     property int artSize: 16
     property int fontSize: 11
     property int iconGap: 6
+    property bool showArt: true
 
     signal panelRequested()
+    signal clickedButton(int button)
 
     readonly property bool hasMedia: media !== null && media.active && media.title !== ""
     readonly property bool isPlaying: hasMedia && media.playing
@@ -54,6 +56,7 @@ Item {
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
 
         Item {
+            visible: root.showArt
             width: root.artSize
             height: root.artSize
             anchors.verticalCenter: parent.verticalCenter
@@ -131,7 +134,7 @@ Item {
         anchors.margins: -3
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: mouse => mouse.button === Qt.RightButton ? root.panelRequested() : root.media.toggle()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onClicked: mouse => root.clickedButton(mouse.button)
     }
 }

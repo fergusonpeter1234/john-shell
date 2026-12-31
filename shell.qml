@@ -950,6 +950,7 @@ PanelWindow {
                 MediaScroller {
                     visible: Config.showMedia && mediaState.active && mediaState.title !== ""
                     media: mediaState
+                    showArt: Config.widgetOpt("media", "showArt", true)
                     maxWidth: Math.round(140 * bar.barScale)
                     scrollGap: Math.round(20 * bar.barScale)
                     scrollSpeed: 36 * bar.barScale
@@ -957,6 +958,7 @@ PanelWindow {
                     fontSize: bar.fontPx
                     iconGap: bar.iconGap
                     onPanelRequested: bar.togglePanel("media")
+                    onClickedButton: btn => bar.handleWidgetClick("media", btn, "playpause", "media", "media-big", mapToItem(null, width / 2, 0).x)
                 }
             }
 

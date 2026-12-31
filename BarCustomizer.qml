@@ -598,6 +598,12 @@ PanelWindow {
                         on: Config.widgetOpt("clock", "showDate", true)
                         onToggled: Config.previewWidgetOpt("clock", "showDate", !on)
                     }
+                    OptChip {
+                        visible: cust.inspectedId === "media"
+                        label: "Show album art on bar"
+                        on: Config.widgetOpt("media", "showArt", true)
+                        onToggled: Config.previewWidgetOpt("media", "showArt", !on)
+                    }
                     Repeater {
                         model: cust.inspectedId === "ram" ? [{ id: "gb", label: "Format: GB" }, { id: "pct", label: "Format: %" }, { id: "both", label: "Format: GB + %" }] : []
                         OptChip {
