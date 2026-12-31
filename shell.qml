@@ -1014,8 +1014,18 @@ PanelWindow {
                     visible: Config.showBattery && stats.hasBattery
                     implicitWidth: batR.implicitWidth; implicitHeight: batR.implicitHeight
                     readonly property color batColor: (stats.battery <= 15 && !stats.charging) ? Theme.colors.crit : stats.charging ? Theme.colors.good : Theme.colors.fg
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: -4; radius: 6
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                        opacity: (Config.hoverEffect && batM.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (batM.pressed ? 0.92 : batM.containsMouse ? 1.12 : 1.0) : 1.0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                    }
                     Row {
                         id: batR; spacing: bar.iconGap
+                        scale: Config.hoverEffect ? (batM.pressed ? 0.92 : batM.containsMouse ? 1.12 : 1.0) : 1.0
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: stats.charging ? "\uF0E7" : stats.battery >= 90 ? "\uF240" : stats.battery >= 65 ? "\uF241" : stats.battery >= 40 ? "\uF242" : stats.battery >= 15 ? "\uF243" : "\uF244"
@@ -1029,7 +1039,8 @@ PanelWindow {
                         }
                     }
                     MouseArea {
-                        anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                        id: batM
+                        anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: m => bar.handleWidgetClick("battery", m.button, "none", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
                     }
@@ -1090,14 +1101,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Config.nightLight ? Qt.rgba(1.0, 0.78, 0.35, 0.22) : Qt.rgba(1, 1, 1, 0.12)
-                        opacity: (nlm.containsMouse || Config.nightLight) ? 1.0 : 0.0
-                        scale: nlm.pressed ? 0.88 : nlm.containsMouse ? 1.15 : 1.0
+                        opacity: (Config.nightLight || (Config.hoverEffect && nlm.containsMouse)) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (nlm.pressed ? 0.88 : nlm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 140 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Row {
                         id: nlr; spacing: bar.iconGap
-                        scale: nlm.pressed ? 0.88 : nlm.containsMouse ? 1.15 : 1.0
+                        scale: Config.hoverEffect ? (nlm.pressed ? 0.88 : nlm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1164,14 +1175,14 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: timerState.anyRunning ? Qt.rgba(Qt.color(Theme.colors.accent ?? "#89b4fa").r, Qt.color(Theme.colors.accent ?? "#89b4fa").g, Qt.color(Theme.colors.accent ?? "#89b4fa").b, 0.24) : Qt.rgba(1, 1, 1, 0.12)
-                        opacity: (tmm.containsMouse || timerState.anyRunning) ? 1.0 : 0.0
-                        scale: tmm.pressed ? 0.9 : tmm.containsMouse ? 1.12 : 1.0
+                        opacity: (timerState.anyRunning || (Config.hoverEffect && tmm.containsMouse)) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (tmm.pressed ? 0.9 : tmm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                     }
                     Row {
                         id: tmr; spacing: bar.iconGap
-                        scale: tmm.pressed ? 0.9 : tmm.containsMouse ? 1.12 : 1.0
+                        scale: Config.hoverEffect ? (tmm.pressed ? 0.9 : tmm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF2F2"; font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: timerState.anyRunning ? Theme.colors.accent : Theme.colors.fg }
                         Text { visible: timerState.anyRunning; anchors.verticalCenter: parent.verticalCenter; text: timerState.barReadout; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.DemiBold; color: Theme.colors.fg }
@@ -1191,13 +1202,14 @@ PanelWindow {
                     readonly property string fmt: Config.widgetOpt("ram", "format", "gb")
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: ramM.containsMouse ? 1.0 : 0.0; scale: ramM.pressed ? 0.92 : ramM.containsMouse ? 1.1 : 1.0
+                        opacity: (Config.hoverEffect && ramM.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (ramM.pressed ? 0.92 : ramM.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
                         id: ramR; spacing: bar.iconGap
-                        scale: ramM.pressed ? 0.92 : ramM.containsMouse ? 1.1 : 1.0
+                        scale: Config.hoverEffect ? (ramM.pressed ? 0.92 : ramM.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF035B); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: stats.memPct > 85 ? Theme.colors.crit : Theme.colors.fg }
                         Text {
@@ -1325,14 +1337,15 @@ PanelWindow {
                     width: bar.iconPx + 4; height: bar.iconPx + 4
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: lkm.containsMouse ? 1.0 : 0.0; scale: lkm.pressed ? 0.85 : lkm.containsMouse ? 1.15 : 1.0
+                        opacity: (Config.hoverEffect && lkm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (lkm.pressed ? 0.85 : lkm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Text {
                         anchors.centerIn: parent; text: String.fromCodePoint(0xF033E)
                         font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
-                        scale: lkm.pressed ? 0.85 : lkm.containsMouse ? 1.18 : 1.0
+                        scale: Config.hoverEffect ? (lkm.pressed ? 0.85 : lkm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     MouseArea {
@@ -1349,14 +1362,15 @@ PanelWindow {
                     width: bar.iconPx + 4; height: bar.iconPx + 4
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: ssm.containsMouse ? 1.0 : 0.0; scale: ssm.pressed ? 0.85 : ssm.containsMouse ? 1.15 : 1.0
+                        opacity: (Config.hoverEffect && ssm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (ssm.pressed ? 0.85 : ssm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Text {
                         anchors.centerIn: parent; text: "\uF030"
                         font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
-                        scale: ssm.pressed ? 0.85 : ssm.containsMouse ? 1.18 : 1.0
+                        scale: Config.hoverEffect ? (ssm.pressed ? 0.85 : ssm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     MouseArea {
@@ -1373,14 +1387,15 @@ PanelWindow {
                     width: bar.iconPx + 4; height: bar.iconPx + 4
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
-                        opacity: pwm.containsMouse ? 1.0 : 0.0; scale: pwm.pressed ? 0.85 : pwm.containsMouse ? 1.15 : 1.0
+                        opacity: (Config.hoverEffect && pwm.containsMouse) ? 1.0 : 0.0
+                        scale: Config.hoverEffect ? (pwm.pressed ? 0.85 : pwm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Text {
                         anchors.centerIn: parent; text: String.fromCodePoint(0xF0425)
                         font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
-                        scale: pwm.pressed ? 0.85 : pwm.containsMouse ? 1.18 : 1.0
+                        scale: Config.hoverEffect ? (pwm.pressed ? 0.85 : pwm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     MouseArea {
