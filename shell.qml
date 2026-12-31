@@ -114,7 +114,7 @@ PanelWindow {
         lastPanel = name
         activePanel = name
         if (fresh) {
-            wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); volMix.snap(); cpuMix.snap()
+            wifiMix.snap(); calMix.snap(); mediaMix.snap(); mediaBigMix.snap(); volMix.snap(); cpuMix.snap(); timerMix.snap()
             wSpring.snap(); hSpring.snap()
         }
         if (name === "wifi") wifiPanel.reset()
@@ -123,6 +123,7 @@ PanelWindow {
         else if (name === "media-big") mediaBigPanel.reset()
         else if (name === "volume") volumePanel.reset()
         else if (name === "cpu") cpuPanel.reset()
+        else if (name === "timer") timerPanel.reset()
     }
 
     function setVolume(val) {
@@ -166,6 +167,15 @@ PanelWindow {
     SystemStats { id: stats }
     MediaState { id: mediaState }
     WifiState { id: wifiState }
+    TimerState {
+        id: timerState
+        onCompleted: (title, detail) => {
+            bar.showCalToast(title, detail)
+            if (Deps.hasNotifySend) {
+                Quickshell.execDetached(["notify-send", "-a", "john-shell", title, detail])
+            }
+        }
+    }
     CalendarStore {
         id: calendarStore
         onEventDue: (key, label) => {
@@ -372,6 +382,7 @@ PanelWindow {
         mediaBigPanel.implicitHeight,
         volumePanel.implicitHeight,
         cpuPanel.implicitHeight,
+        timerPanel.implicitHeight,
         sysMenu.maxHeight
     ) + 24
 
@@ -383,6 +394,7 @@ PanelWindow {
               : bar.lastPanel === "media-big" ? mediaBigPanel.implicitWidth
               : bar.lastPanel === "volume" ? volumePanel.implicitWidth
               : bar.lastPanel === "cpu" ? cpuPanel.implicitWidth
+              : bar.lastPanel === "timer" ? timerPanel.implicitWidth
               : calPanel.implicitWidth
     }
     Spring {
@@ -393,6 +405,7 @@ PanelWindow {
               : bar.lastPanel === "media-big" ? mediaBigPanel.implicitHeight
               : bar.lastPanel === "volume" ? volumePanel.implicitHeight
               : bar.lastPanel === "cpu" ? cpuPanel.implicitHeight
+              : bar.lastPanel === "timer" ? timerPanel.implicitHeight
               : calPanel.implicitHeight
     }
 
@@ -454,6 +467,7 @@ PanelWindow {
         Spring { id: mediaBigMix; target: bar.lastPanel === "media-big" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: volMix; target: bar.lastPanel === "volume" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: cpuMix; target: bar.lastPanel === "cpu" ? 1 : 0; omega: 22; zeta: 1 }
+        Spring { id: timerMix; target: bar.lastPanel === "timer" ? 1 : 0; omega: 22; zeta: 1 }
 
         WifiPanel {
             id: wifiPanel
@@ -539,6 +553,18 @@ PanelWindow {
             opacity: shape.contentShown * cpuMix.value
             visible: bar.morph > 0.01 && cpuMix.value > 0.01
             enabled: bar.activePanel === "cpu"
+            onDismissed: bar.activePanel = ""
+        }
+
+        TimerPanel {
+            id: timerPanel
+            anchors.horizontalCenter: parent.horizontalCenter
+            state: timerState
+            uiScale: bar.panelScale
+            scale: 0.92 + 0.08 * bar.morph
+            opacity: shape.contentShown * timerMix.value
+            visible: bar.morph > 0.01 && timerMix.value > 0.01
+            enabled: bar.activePanel === "timer"
             onDismissed: bar.activePanel = ""
         }
 
@@ -667,6 +693,49 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: bar.togglePanel("calendar")
+                    }
+                }
+
+                // Live countdown / stopwatch badge when running in background
+                Rectangle {
+                    visible: timerState.anyRunning
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: tBadgeRow.implicitWidth + Math.round(12 * bar.barScale)
+                    height: Math.round(18 * bar.barScale)
+                    radius: height / 2
+                    color: Qt.rgba(Qt.color(Theme.colors.accent ?? "#89b4fa").r, Qt.color(Theme.colors.accent ?? "#89b4fa").g, Qt.color(Theme.colors.accent ?? "#89b4fa").b, 0.28)
+                    border.width: 1
+                    border.color: Theme.colors.accent
+                    scale: tBadgeMouse.pressed ? 0.9 : tBadgeMouse.containsMouse ? 1.1 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+
+                    Row {
+                        id: tBadgeRow
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * bar.barScale)
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "\uF017"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(10 * bar.barScale)
+                            color: Theme.colors.accent
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: timerState.barReadout
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(10 * bar.barScale)
+                            font.weight: Font.DemiBold
+                            color: Theme.colors.fg
+                        }
+                    }
+
+                    MouseArea {
+                        id: tBadgeMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bar.togglePanel("timer")
                     }
                 }
             }
@@ -816,6 +885,7 @@ PanelWindow {
         onSystemInfo: bar.openSysInfo()
         onAppMenu: Quickshell.execDetached(["fuzzel"])
         onOpenSettings: bar.openSettings(0)
+        onOpenTimer: bar.togglePanel("timer")
         onLockScreen: bar.lockScreen()
         onPowerAction: act => bar.triggerPowerVortex(act)
     }

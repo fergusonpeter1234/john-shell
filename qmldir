@@ -26,4 +26,6 @@ SetupWizard 1.0 SetupWizard.qml
 SystemMenu 1.0 SystemMenu.qml
 SystemInfoWindow 1.0 SystemInfoWindow.qml
 PowerVortex 1.0 PowerVortex.qml
+TimerState 1.0 TimerState.qml
+TimerPanel 1.0 TimerPanel.qml
 CpuPanel 1.0 CpuPanel.qml
