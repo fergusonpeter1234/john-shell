@@ -1162,10 +1162,9 @@ FloatingWindow {
                                 }
                                 SegChoice {
                                     options: [
-                                        { value: "vortex", label: "Black Hole" },
                                         { value: "crt", label: "CRT Off" },
                                         { value: "fade", label: "Fade" },
-                                        { value: "off", label: "Off" }
+                                        { value: "off", label: "None" }
                                     ]
                                     value: Config.powerAnimation
                                     onPicked: v => Config.preview("powerAnimation", v)

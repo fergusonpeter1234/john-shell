@@ -34,7 +34,7 @@ QtObject {
         nightLight: false,
         nightLightTemp: 4000,
         monitorScales: ({}),
-        powerAnimation: "vortex",
+        powerAnimation: "crt",
         powerAnimSpeed: 1.0
     })
     property var saved: ({})
@@ -68,7 +68,10 @@ QtObject {
     readonly property bool nightLight: val("nightLight") === true
     readonly property int nightLightTemp: Math.max(2000, Math.min(6500, Math.round(Number(val("nightLightTemp")))))
     readonly property var monitorScales: val("monitorScales") || ({})
-    readonly property string powerAnimation: String(val("powerAnimation") || "vortex")
+    readonly property string powerAnimation: {
+        const s = String(val("powerAnimation") || "crt")
+        return (s === "crt" || s === "fade" || s === "off") ? s : "crt"
+    }
     readonly property real powerAnimSpeed: Math.max(0.5, Math.min(2.0, Number(val("powerAnimSpeed") || 1.0)))
 
     function val(key) {
