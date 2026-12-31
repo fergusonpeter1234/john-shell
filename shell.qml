@@ -564,6 +564,15 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent; enabled: bar.panelOpen }
 
+        // Right-clicking any open panel (except Media / Expanded Media) closes it immediately
+        MouseArea {
+            anchors.fill: parent
+            z: 50
+            enabled: bar.panelOpen && bar.activePanel !== "media" && bar.activePanel !== "media-big"
+            acceptedButtons: Qt.RightButton
+            onClicked: bar.activePanel = ""
+        }
+
         Spring { id: wifiMix; target: bar.lastPanel === "wifi" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: calMix; target: bar.lastPanel === "calendar" ? 1 : 0; omega: 22; zeta: 1 }
         Spring { id: mediaMix; target: bar.lastPanel === "media" ? 1 : 0; omega: 22; zeta: 1 }
@@ -1393,7 +1402,6 @@ PanelWindow {
         onSystemInfo: bar.openSysInfo()
         onAppMenu: Quickshell.execDetached(["fuzzel"])
         onOpenSettings: bar.openSettings(0)
-        onOpenTimer: bar.togglePanel("timer")
         onLockScreen: bar.lockScreen()
         onPowerAction: act => bar.triggerPowerVortex(act)
     }

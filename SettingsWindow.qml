@@ -1421,22 +1421,6 @@ FloatingWindow {
                                     color: (Deps.hasMullvad && win.wifi.vpnConnected) ? Theme.colors.good : win.uiTextDim
                                 }
                             }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-                                Rectangle {
-                                    Layout.fillWidth: true; height: 42; radius: 12
-                                    color: win.uiGlass; border.width: 1; border.color: win.alpha(win.uiText, 0.08)
-                                    Text { anchors.centerIn: parent; text: "Switch to Noctalia v5"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/switch-shell", "noctalia"]) } }
-                                }
-                                Rectangle {
-                                    Layout.fillWidth: true; height: 42; radius: 12
-                                    color: win.uiGlass; border.width: 1; border.color: win.alpha(win.uiText, 0.08)
-                                    Text { anchors.centerIn: parent; text: "Switch to gentoolarp-shell"; font.family: Theme.fontFamily; font.pixelSize: 13; color: win.uiText }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/switch-shell", "gentoolarp"]) } }
-                                }
-                            }
                         }
                     }
                 }
