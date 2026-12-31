@@ -42,6 +42,7 @@ FloatingWindow {
 
     signal wallpaperPicked(string path)
     signal openSetupWizard()
+    signal openBarCustomizer()
     signal previewPowerAnimation(string style)
     signal volumeChangedByUser(real value)
     signal muteToggled()
@@ -755,6 +756,31 @@ FloatingWindow {
                                     color: owm.containsMouse ? win.alpha(win.uiText, 0.16) : win.alpha(win.uiText, 0.08)
                                     Text { anchors.centerIn: parent; text: "Open"; font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText }
                                     MouseArea { id: owm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.cancelAndClose(); win.openSetupWizard() } }
+                                }
+                            }
+
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Customize bar layout"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Drag & rearrange widgets live (Night Light, Brightness, Timer, RAM, Lock & more)"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                Rectangle {
+                                    width: 96; height: 32; radius: 16
+                                    color: cbm.containsMouse ? win.uiAccent : win.alpha(win.uiAccent, 0.28)
+                                    border.width: 1; border.color: win.alpha(win.uiAccent, 0.65)
+                                    scale: cbm.pressed ? 0.92 : cbm.containsMouse ? 1.06 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Text {
+                                        anchors.centerIn: parent; text: "Customize"
+                                        font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold
+                                        color: cbm.containsMouse ? Qt.darker(win.uiAccent, 3.2) : win.uiText
+                                    }
+                                    MouseArea {
+                                        id: cbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { win.cancelAndClose(); win.openBarCustomizer() }
+                                    }
                                 }
                             }
 

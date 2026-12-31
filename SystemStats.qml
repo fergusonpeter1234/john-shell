@@ -10,6 +10,8 @@ Scope {
     property real cpu: 0
     property real prevTotal: 0
     property real prevIdle: 0
+    property real memUsedGb: 0
+    property int memPct: 0
 
     readonly property var bat: UPower.displayDevice
     readonly property bool hasBattery: bat !== null && bat.isLaptopBattery
@@ -37,11 +39,31 @@ Scope {
         }
     }
 
+    FileView {
+        id: memFile
+        path: "/proc/meminfo"
+        printErrors: false
+        onLoaded: {
+            const txt = text()
+            const mt = txt.match(/^MemTotal:\s+(\d+)/m)
+            const ma = txt.match(/^MemAvailable:\s+(\d+)/m)
+            if (!mt || !ma) return
+            const totalKb = parseFloat(mt[1]) || 1
+            const availKb = parseFloat(ma[1]) || 0
+            const usedKb = Math.max(0, totalKb - availKb)
+            root.memUsedGb = Math.round((usedKb / 1048576) * 10) / 10
+            root.memPct = Math.max(0, Math.min(100, Math.round((usedKb / totalKb) * 100)))
+        }
+    }
+
     Timer {
         interval: 2000
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: statFile.reload()
+        onTriggered: {
+            statFile.reload()
+            memFile.reload()
+        }
     }
 }

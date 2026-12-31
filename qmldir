@@ -20,6 +20,8 @@ MiniWave 1.0 MiniWave.qml
 WallpaperPanel 1.0 WallpaperPanel.qml
 LauncherPanel 1.0 LauncherPanel.qml
 VolumePanel 1.0 VolumePanel.qml
+BrightnessPanel 1.0 BrightnessPanel.qml
+BarCustomizer 1.0 BarCustomizer.qml
 SettingsPanel 1.0 SettingsPanel.qml
 SettingsWindow 1.0 SettingsWindow.qml
 SetupWizard 1.0 SetupWizard.qml
