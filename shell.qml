@@ -579,6 +579,16 @@ PanelWindow {
             opacity: shown
             visible: shown > 0.01
 
+            // Right-clicking empty bar space (not any widget button) opens the control panel menu
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: mouse => {
+                    bar.activePanel = ""
+                    sysMenu.toggle(barContent.mapToItem(null, mouse.x, 0).x)
+                }
+            }
+
             // START: session (Arch logo) + workspaces (focus_hint pills)
             Row {
                 anchors.left: parent.left
