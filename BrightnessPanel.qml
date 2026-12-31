@@ -14,7 +14,7 @@ Item {
 
     signal levelChangedByUser(int pct)
     signal nightLightToggled()
-    signal nightLightTempChanged(int kelvin)
+    signal nightLightTempEdited(int kelvin)
     signal dismissed()
 
     implicitWidth: Math.round(300 * uiScale)
@@ -185,7 +185,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     function apply(mx) {
                         const k = Math.max(2500, Math.min(6500, Math.round((2500 + (mx / Math.max(1, width)) * 4000) / 100) * 100))
-                        if (k !== root.nightLightTemp) root.nightLightTempChanged(k)
+                        if (k !== root.nightLightTemp) root.nightLightTempEdited(k)
                     }
                     onPressed: m => apply(m.x)
                     onPositionChanged: m => { if (pressed) apply(m.x) }

@@ -630,7 +630,7 @@ PanelWindow {
                 Config.set("nightLight", next)
                 Compositor.applyNightLight(next, Config.nightLightTemp)
             }
-            onNightLightTempChanged: k => {
+            onNightLightTempEdited: k => {
                 Config.set("nightLightTemp", k)
                 if (!Config.nightLight) Config.set("nightLight", true)
                 Compositor.applyNightLight(true, k)
