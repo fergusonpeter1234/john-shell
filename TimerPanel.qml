@@ -45,11 +45,13 @@ Item {
     // Repaint the glowing radial progress ring whenever progress / color / mode updates
     Connections {
         target: root.state
-        function onRemainingMsChanged() { ringCanvas.requestPaint() }
+        function onTimersChanged() { ringCanvas.requestPaint() }
+        function onSelectedIndexChanged() {
+            ringCanvas.requestPaint()
+            if (labelField.text !== root.state.label) labelField.text = root.state.label
+        }
         function onSwElapsedMsChanged() { ringCanvas.requestPaint() }
         function onModeChanged() { ringCanvas.requestPaint() }
-        function onTimerRunningChanged() { ringCanvas.requestPaint() }
-        function onTimerFinishedChanged() { ringCanvas.requestPaint() }
     }
     onRingColChanged: ringCanvas.requestPaint()
     onVisibleChanged: if (visible) ringCanvas.requestPaint()
@@ -155,8 +157,106 @@ Item {
                     color: root.fg
                     selectionColor: root.accent
                     clip: true
-                    onTextEdited: root.state.label = text
+                    onTextEdited: root.state.setLabel(text)
                     onAccepted: { labelField.focus = false; root.forceActiveFocus() }
+                }
+            }
+        }
+
+        // ── Multi-Timer Strip (select, add +, or remove timers) ──
+        Flow {
+            visible: root.state.mode === "timer"
+            Layout.fillWidth: true
+            spacing: Math.round(6 * root.uiScale)
+
+            Repeater {
+                model: root.state.timers
+                Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property bool sel: root.state.selectedIndex === index
+                    width: chipRow.implicitWidth + Math.round(14 * root.uiScale)
+                    height: Math.round(24 * root.uiScale)
+                    radius: height / 2
+                    color: sel ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.34)
+                         : (cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06))
+                    border.width: 1
+                    border.color: sel ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.72)
+                                : modelData.running ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.42)
+                                : Qt.rgba(1, 1, 1, 0.08)
+
+                    MouseArea {
+                        id: cm
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.state.selectTimer(index)
+                    }
+
+                    Row {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: Math.round(5 * root.uiScale)
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (modelData.label && modelData.label.trim() !== "") ? modelData.label.trim() : ("Timer " + (index + 1))
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(10 * root.uiScale)
+                            font.weight: sel ? Font.DemiBold : Font.Normal
+                            color: sel ? root.fg : root.fgDim
+                        }
+                        Text {
+                            visible: modelData.running || modelData.finished
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.finished ? "Done" : root.state.formatCountdown(modelData.remainingMs)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(9 * root.uiScale)
+                            color: modelData.finished ? Qt.color(Theme.colors.crit ?? "#ff5566") : root.accent
+                        }
+                        Text {
+                            visible: root.state.timers.length > 1
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "\uF00D"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Math.round(9 * root.uiScale)
+                            color: delM.containsMouse ? Qt.color(Theme.colors.crit ?? "#ff5566") : root.fgDim
+                            MouseArea {
+                                id: delM
+                                anchors.fill: parent; anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.state.removeTimer(index)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Add new timer button (+)
+            Rectangle {
+                visible: root.state.timers.length < 6
+                width: Math.round(26 * root.uiScale)
+                height: Math.round(24 * root.uiScale)
+                radius: height / 2
+                color: addM.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.35) : Qt.rgba(1, 1, 1, 0.08)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.12)
+                scale: addM.pressed ? 0.88 : addM.containsMouse ? 1.1 : 1.0
+                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                Text {
+                    anchors.centerIn: parent
+                    text: "+"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.round(13 * root.uiScale)
+                    font.weight: Font.Bold
+                    color: root.fg
+                }
+                MouseArea {
+                    id: addM
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.state.addTimer()
                 }
             }
         }
@@ -259,12 +359,16 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             spacing: Math.round(14 * root.uiScale)
 
-            // Reset button
+            // Reset button (resets active countdown back to full duration, or clears stopwatch)
             Rectangle {
+                readonly property bool canReset: root.state.mode === "timer" ? root.state.canResetTimer : root.state.canResetStopwatch
                 width: Math.round(36 * root.uiScale)
                 height: width; radius: width / 2
+                enabled: canReset
+                opacity: canReset ? 1.0 : 0.35
                 color: rstM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
                 scale: rstM.pressed ? 0.85 : rstM.containsMouse ? 1.12 : 1.0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                 Text { anchors.centerIn: parent; text: "\uF021"; font.family: Theme.fontFamily; font.pixelSize: Math.round(12 * root.uiScale); color: root.fg }
                 MouseArea {
