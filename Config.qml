@@ -38,7 +38,8 @@ QtObject {
         powerAnimSpeed: 1.0,
         barLeft: ["logo", "workspaces"],
         barCenter: ["cat", "clock"],
-        barRight: ["media", "network", "battery", "volume"]
+        barRight: ["media", "network", "battery", "volume"],
+        widgetConfig: ({})
     })
     property var saved: ({})
     property var trial: ({})
@@ -79,6 +80,26 @@ QtObject {
     readonly property var barLeft: Array.isArray(val("barLeft")) ? val("barLeft") : defaults.barLeft
     readonly property var barCenter: Array.isArray(val("barCenter")) ? val("barCenter") : defaults.barCenter
     readonly property var barRight: Array.isArray(val("barRight")) ? val("barRight") : defaults.barRight
+    readonly property var widgetConfig: val("widgetConfig") || ({})
+
+    function widgetOpt(widgetId, key, fallback) {
+        const cfg = widgetConfig[widgetId]
+        return (cfg && cfg[key] !== undefined) ? cfg[key] : fallback
+    }
+
+    function previewWidgetOpt(widgetId, key, value) {
+        const nextAll = Object.assign({}, widgetConfig)
+        const nextOne = Object.assign({}, nextAll[widgetId] || ({}))
+        nextOne[key] = value
+        nextAll[widgetId] = nextOne
+        preview("widgetConfig", nextAll)
+    }
+
+    function resetWidgetOpts(widgetId) {
+        const nextAll = Object.assign({}, widgetConfig)
+        delete nextAll[widgetId]
+        preview("widgetConfig", nextAll)
+    }
 
     function val(key) {
         if (trial[key] !== undefined) return trial[key]

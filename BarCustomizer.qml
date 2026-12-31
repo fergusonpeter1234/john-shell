@@ -29,7 +29,7 @@ PanelWindow {
         { id: "nightlight", name: "Night Light",  glyph: "\uF186",                     desc: "Blue-light filter toggle" },
         { id: "brightness", name: "Brightness",   glyph: "\uF185",                     desc: "Backlight slider & scroll" },
         { id: "timer",      name: "Timer",        glyph: "\uF2F2",                     desc: "Multi-timer & stopwatch" },
-        { id: "ram",        name: "RAM",          glyph: "\uF538",                     desc: "Live memory usage" },
+        { id: "ram",        name: "RAM",          glyph: String.fromCodePoint(0xF035B),desc: "Live memory usage" },
         { id: "lock",       name: "Lock",         glyph: String.fromCodePoint(0xF033E),desc: "1-click Wayland lock" },
         { id: "screenshot", name: "Screenshot",   glyph: "\uF030",                     desc: "Region capture" },
         { id: "power",      name: "Power",        glyph: String.fromCodePoint(0xF0425),desc: "Quick control menu" }
@@ -57,6 +57,28 @@ PanelWindow {
     property real dragVelX: 0
     property string hoverZone: ""       // "left", "center", "right", "remove", ""
     property int hoverIndex: -1
+    property string inspectedId: ""     // widget currently open in the Inspector
+    property string activeBtnTab: "leftClick"  // "leftClick", "rightClick", "middleClick"
+
+    readonly property var actionChoices: [
+        { id: "default",    label: "Default" },
+        { id: "none",       label: "None" },
+        { id: "cpu",        label: "CPU / RAM" },
+        { id: "calendar",   label: "Calendar" },
+        { id: "media",      label: "Media" },
+        { id: "media-big",  label: "Vinyl Deck" },
+        { id: "wifi",       label: "Wi-Fi" },
+        { id: "volume",     label: "Volume" },
+        { id: "mute",       label: "Mute" },
+        { id: "brightness", label: "Brightness" },
+        { id: "nightlight", label: "Night Light" },
+        { id: "timer",      label: "Timer" },
+        { id: "menu",       label: "Control Menu" },
+        { id: "settings",   label: "Settings" },
+        { id: "lock",       label: "Lock" },
+        { id: "screenshot", label: "Screenshot" },
+        { id: "playpause",  label: "Play/Pause" }
+    ]
 
     readonly property color baseCol: Qt.color(Theme.colors.barGlass ?? Theme.colors.accent ?? "#89b4fa")
     readonly property color accent: Qt.hsla(baseCol.hslHue, Math.max(baseCol.hslSaturation, 0.55), Math.max(baseCol.hslLightness, 0.65), 1)
@@ -70,6 +92,8 @@ PanelWindow {
         dragging = false
         dragId = ""
         hoverZone = ""
+        inspectedId = ""
+        activeBtnTab = "leftClick"
         opened = true
         keyTrap.forceActiveFocus()
     }
@@ -313,55 +337,73 @@ PanelWindow {
                                     color: cust.accent
                                 }
 
-                                Rectangle {
-                                    id: chipRect
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: chipRow.implicitWidth + 18
-                                    height: 30
-                                    radius: 10
-                                    opacity: chipWrap.beingDragged ? 0.28 : 1.0
-                                    color: cm.containsMouse ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.34) : Qt.rgba(1, 1, 1, 0.11)
-                                    border.width: 1
-                                    border.color: cm.containsMouse ? cust.accent : Qt.rgba(1, 1, 1, 0.18)
-                                    scale: cm.pressed ? 0.92 : cm.containsMouse ? 1.06 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                                    Rectangle {
+                                        id: chipRect
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: chipRow.implicitWidth + 18
+                                        height: 30
+                                        radius: 10
+                                        readonly property bool inspected: cust.inspectedId === chipWrap.modelData
+                                        opacity: chipWrap.beingDragged ? 0.28 : 1.0
+                                        color: inspected ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.42)
+                                             : cm.containsMouse ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.28)
+                                             : Qt.rgba(1, 1, 1, 0.11)
+                                        border.width: inspected ? 1.5 : 1
+                                        border.color: (inspected || cm.containsMouse) ? cust.accent : Qt.rgba(1, 1, 1, 0.18)
+                                        scale: cm.pressed ? 0.92 : cm.containsMouse ? 1.06 : 1.0
+                                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                                        Behavior on opacity { NumberAnimation { duration: 140 } }
 
-                                    Row {
-                                        id: chipRow
-                                        anchors.centerIn: parent
-                                        spacing: 6
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: chipWrap.meta.glyph
-                                            font.family: Theme.fontFamily; font.pixelSize: 12; color: cust.accent
+                                        Row {
+                                            id: chipRow
+                                            anchors.centerIn: parent
+                                            spacing: 6
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: chipWrap.meta.glyph
+                                                font.family: Theme.fontFamily; font.pixelSize: 12; color: cust.accent
+                                            }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: chipWrap.meta.name
+                                                font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: cust.fg
+                                            }
                                         }
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: chipWrap.meta.name
-                                            font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: cust.fg
+
+                                        MouseArea {
+                                            id: cm
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                            property real pressX: 0
+                                            property real pressY: 0
+                                            property bool movedEnough: false
+                                            onPressed: m => {
+                                                pressX = m.x; pressY = m.y; movedEnough = false
+                                                const p = mapToItem(rootItem, m.x, m.y)
+                                                cust.beginDrag(chipWrap.modelData, lane.zoneId, p.x, p.y)
+                                            }
+                                            onPositionChanged: m => {
+                                                if (!pressed) return
+                                                if (Math.hypot(m.x - pressX, m.y - pressY) > 6) movedEnough = true
+                                                const p = mapToItem(rootItem, m.x, m.y)
+                                                cust.moveDrag(p.x, p.y)
+                                            }
+                                            onReleased: {
+                                                if (!movedEnough) {
+                                                    cust.dragging = false
+                                                    cust.dragId = ""
+                                                    cust.hoverZone = ""
+                                                    cust.inspectedId = (cust.inspectedId === chipWrap.modelData) ? "" : chipWrap.modelData
+                                                    cust.activeBtnTab = "leftClick"
+                                                } else {
+                                                    cust.endDrag()
+                                                }
+                                            }
+                                            onCanceled: cust.endDrag()
                                         }
                                     }
-
-                                    MouseArea {
-                                        id: cm
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                        onPressed: m => {
-                                            const p = mapToItem(rootItem, m.x, m.y)
-                                            cust.beginDrag(chipWrap.modelData, lane.zoneId, p.x, p.y)
-                                        }
-                                        onPositionChanged: m => {
-                                            if (!pressed) return
-                                            const p = mapToItem(rootItem, m.x, m.y)
-                                            cust.moveDrag(p.x, p.y)
-                                        }
-                                        onReleased: cust.endDrag()
-                                        onCanceled: cust.endDrag()
-                                    }
-                                }
                             }
                         }
 
@@ -408,10 +450,181 @@ PanelWindow {
                 anchors.centerIn: parent
                 text: (cust.dragging && cust.hoverZone === "remove")
                     ? "\uF1F8  Release here to remove from bar"
-                    : "Drag widgets onto Left, Center, or Right — or drag off the bar to remove"
+                    : "Drag widgets onto Left/Center/Right · Click any placed widget above to customize its clicks & features"
                 font.family: Theme.fontFamily
                 font.pixelSize: 11
                 color: (cust.dragging && cust.hoverZone === "remove") ? "#ffffff" : cust.fgDim
+            }
+        }
+
+        // ── PER-WIDGET INSPECTOR CARD (click any bar chip to customize clicks & features!) ──
+        Rectangle {
+            id: inspector
+            visible: cust.inspectedId !== "" && !cust.dragging
+            readonly property var meta: cust.widgetMeta(cust.inspectedId)
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: lanesBar.bottom
+            anchors.topMargin: 60
+            width: Math.min(parent.width - 80, 680)
+            implicitHeight: inspCol.implicitHeight + 28
+            radius: 20
+            color: Qt.rgba(cust.bgTint.r * 0.30, cust.bgTint.g * 0.30, cust.bgTint.b * 0.30, 0.84)
+            border.width: 1
+            border.color: Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.55)
+            scale: visible ? 1.0 : 0.94
+            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.0 } }
+
+            ColumnLayout {
+                id: inspCol
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 12
+
+                // Inspector header
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: inspector.meta.glyph; font.family: Theme.fontFamily; font.pixelSize: 16; color: cust.accent }
+                    Text { text: inspector.meta.name + " Settings"; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold; color: cust.fg }
+                    Item { Layout.fillWidth: true }
+                    Rectangle {
+                        width: 84; height: 26; radius: 13
+                        color: irM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                        Text { anchors.centerIn: parent; text: "Reset"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
+                        MouseArea { id: irM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.resetWidgetOpts(cust.inspectedId) }
+                    }
+                    Rectangle {
+                        width: 26; height: 26; radius: 13
+                        color: icM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                        Text { anchors.centerIn: parent; text: "\uF00D"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
+                        MouseArea { id: icM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cust.inspectedId = "" }
+                    }
+                }
+
+                // Widget-specific feature toggles
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    component OptChip: Rectangle {
+                        property string label: ""
+                        property bool on: false
+                        signal toggled()
+                        width: ol.implicitWidth + 22; height: 28; radius: 14
+                        color: on ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.34) : Qt.rgba(1, 1, 1, 0.07)
+                        border.width: 1; border.color: on ? cust.accent : Qt.rgba(1, 1, 1, 0.12)
+                        Text { id: ol; anchors.centerIn: parent; text: (parent.on ? "\uF00C  " : "") + parent.label; font.family: Theme.fontFamily; font.pixelSize: 11; color: parent.on ? cust.fg : cust.fgDim }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: parent.toggled() }
+                    }
+
+                    OptChip {
+                        visible: cust.inspectedId === "cat"
+                        label: "Show RAM in CPU panel"
+                        on: Config.widgetOpt("cat", "showRam", false)
+                        onToggled: Config.previewWidgetOpt("cat", "showRam", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "cat"
+                        label: "Show CPU % next to cat"
+                        on: Config.widgetOpt("cat", "showCpuText", false)
+                        onToggled: Config.previewWidgetOpt("cat", "showCpuText", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "brightness"
+                        label: "Night Light inside Brightness slider"
+                        on: Config.widgetOpt("brightness", "showNightLight", true)
+                        onToggled: Config.previewWidgetOpt("brightness", "showNightLight", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "brightness"
+                        label: "Show % on bar"
+                        on: Config.widgetOpt("brightness", "showPct", true)
+                        onToggled: Config.previewWidgetOpt("brightness", "showPct", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "volume"
+                        label: "Show % on bar"
+                        on: Config.widgetOpt("volume", "showPct", true)
+                        onToggled: Config.previewWidgetOpt("volume", "showPct", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "network"
+                        label: "Show Wi-Fi SSID on bar"
+                        on: Config.widgetOpt("network", "showSsid", true)
+                        onToggled: Config.previewWidgetOpt("network", "showSsid", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "battery"
+                        label: "Show % on bar"
+                        on: Config.widgetOpt("battery", "showPct", true)
+                        onToggled: Config.previewWidgetOpt("battery", "showPct", !on)
+                    }
+                    OptChip {
+                        visible: cust.inspectedId === "clock"
+                        label: "Show date on bar"
+                        on: Config.widgetOpt("clock", "showDate", true)
+                        onToggled: Config.previewWidgetOpt("clock", "showDate", !on)
+                    }
+                    Repeater {
+                        model: cust.inspectedId === "ram" ? [{ id: "gb", label: "Format: GB" }, { id: "pct", label: "Format: %" }, { id: "both", label: "Format: GB + %" }] : []
+                        OptChip {
+                            required property var modelData
+                            label: modelData.label
+                            on: Config.widgetOpt("ram", "format", "gb") === modelData.id
+                            onToggled: Config.previewWidgetOpt("ram", "format", modelData.id)
+                        }
+                    }
+                }
+
+                // Mouse button action remapping tabs (Left / Right / Middle click)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Text { text: "CUSTOM ACTIONS:"; font.family: Theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0; color: cust.fgDim }
+                    Repeater {
+                        model: [
+                            { id: "leftClick", label: "Left Click" },
+                            { id: "rightClick", label: "Right Click" },
+                            { id: "middleClick", label: "Middle Click" }
+                        ]
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool sel: cust.activeBtnTab === modelData.id
+                            width: btLbl.implicitWidth + 18; height: 24; radius: 12
+                            color: sel ? cust.accent : Qt.rgba(1, 1, 1, 0.08)
+                            Text {
+                                id: btLbl; anchors.centerIn: parent; text: modelData.label
+                                font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: sel ? Font.DemiBold : Font.Normal
+                                color: sel ? Qt.darker(cust.accent, 3.2) : cust.fgDim
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cust.activeBtnTab = modelData.id }
+                        }
+                    }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: cust.actionChoices
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool sel: Config.widgetOpt(cust.inspectedId, cust.activeBtnTab, "default") === modelData.id
+                            width: acLbl.implicitWidth + 16; height: 24; radius: 12
+                            color: sel ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.36) : Qt.rgba(1, 1, 1, 0.06)
+                            border.width: 1; border.color: sel ? cust.accent : Qt.rgba(1, 1, 1, 0.08)
+                            Text {
+                                id: acLbl; anchors.centerIn: parent; text: modelData.label
+                                font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: sel ? Font.DemiBold : Font.Normal
+                                color: sel ? cust.fg : cust.fgDim
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: Config.previewWidgetOpt(cust.inspectedId, cust.activeBtnTab, modelData.id)
+                            }
+                        }
+                    }
+                }
             }
         }
 
