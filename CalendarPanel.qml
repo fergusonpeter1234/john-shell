@@ -68,6 +68,7 @@ Item {
     }
     function syncNote() {
         noteField.text = selectedKey !== "" && store ? store.note(selectedKey) : ""
+        timeField.text = selectedKey !== "" && store ? store.time(selectedKey) : ""
     }
     function clearSelection() {
         selectedKey = ""
@@ -107,13 +108,19 @@ Item {
         }
     }
     function commitNote() {
-        if (store && selectedKey !== "") store.setNote(selectedKey, noteField.text)
+        if (store && selectedKey !== "") {
+            store.setNote(selectedKey, noteField.text)
+            store.setTime(selectedKey, timeField.text)
+        }
         noteField.focus = false
+        timeField.focus = false
+        syncNote()
         forceActiveFocus()
     }
     function cancelNote() {
         syncNote()
         noteField.focus = false
+        timeField.focus = false
         forceActiveFocus()
     }
     // Opened from an entry in the notification center: jump to that day.
@@ -167,7 +174,8 @@ Item {
     Keys.onPressed: event => {
         event.accepted = true
         // The note passes on arrows at its ends; they must not leave the month and lose what was typed.
-        if (noteField.activeFocus && noteField.text !== (store ? store.note(selectedKey) : "")) {
+        if ((noteField.activeFocus && noteField.text !== (store ? store.note(selectedKey) : ""))
+            || (timeField.activeFocus && timeField.text !== (store ? store.time(selectedKey) : ""))) {
             event.accepted = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)
             return
         }
@@ -474,13 +482,13 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 200 } }
         }
 
-        // Note editor for a marked day; edits are saved as they are typed.
+        // Note editor for a marked day
         Rectangle {
             id: noteBox
             anchors.left: dateLabel.right
             anchors.leftMargin: 12
-            anchors.right: markToggle.left
-            anchors.rightMargin: 8
+            anchors.right: timeBox.left
+            anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             height: 30
             radius: 10
@@ -529,6 +537,74 @@ Item {
             }
         }
 
+        // Optional reminder time (HH:MM or 5:30pm); empty = notify on day start
+        Rectangle {
+            id: timeBox
+            anchors.right: markToggle.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            width: 78
+            height: 30
+            radius: 10
+            opacity: calendar.selectedMarked ? 1 : 0
+            enabled: calendar.selectedMarked
+            scale: calendar.selectedMarked ? 1 : 0.96
+            color: Qt.rgba(1, 1, 1, 0.07)
+            border.width: 1
+            border.color: Qt.alpha(calendar.accent, timeField.activeFocus ? 0.55 : 0.18)
+            Behavior on opacity { NumberAnimation { duration: 170 } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on border.color { ColorAnimation { duration: 180 } }
+
+            Text {
+                id: timeIcon
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: "\uF017"
+                font.family: calendar.fontFamily
+                font.pixelSize: 10
+                color: timeField.text !== "" ? calendar.accent : calendar.textColor
+                opacity: timeField.text !== "" ? 0.9 : 0.4
+            }
+
+            Text {
+                anchors.left: timeIcon.right
+                anchors.leftMargin: 5
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                visible: timeField.text === ""
+                text: "HH:MM"
+                color: calendar.textColor
+                opacity: 0.35
+                font.pixelSize: 10
+            }
+
+            TextInput {
+                id: timeField
+                anchors.left: timeIcon.right
+                anchors.leftMargin: 5
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                verticalAlignment: TextInput.AlignVCenter
+                color: calendar.textColor
+                selectionColor: calendar.accent
+                selectedTextColor: calendar.darkText
+                font.pixelSize: 11
+                selectByMouse: true
+                activeFocusOnTab: true
+                clip: true
+                onAccepted: calendar.commitNote()
+                Keys.onEscapePressed: event => {
+                    calendar.cancelNote()
+                    event.accepted = true
+                }
+            }
+        }
+
         // One toggle for the picked day: "Mark", "Marked"/"Unmark", or, while a
         // note is being typed, "Add note" (which commits the edit).
         Rectangle {
@@ -543,7 +619,10 @@ Item {
             readonly property bool marked: calendar.selectedMarked
             readonly property string savedNote: calendar.selectedKey !== "" && calendar.store
                 ? calendar.store.note(calendar.selectedKey) : ""
-            readonly property bool editing: noteField.activeFocus && noteField.text !== savedNote
+            readonly property string savedTime: calendar.selectedKey !== "" && calendar.store
+                ? calendar.store.time(calendar.selectedKey) : ""
+            readonly property bool editing: (noteField.activeFocus && noteField.text !== savedNote)
+                || (timeField.activeFocus && timeField.text !== savedTime)
             readonly property bool danger: marked && !editing && toggleArea.containsMouse
             color: danger ? Qt.alpha(calendar.red, toggleArea.containsMouse ? 0.42 : 0.24)
                  : (editing || marked) ? Qt.alpha(calendar.accent, toggleArea.containsMouse ? 0.62 : 0.5)

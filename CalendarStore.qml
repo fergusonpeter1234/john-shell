@@ -11,6 +11,7 @@ Scope {
     signal eventDue(string key, string label)
 
     property var marks: ({})        // "YYYY-MM-DD" -> note ("" for a plain mark)
+    property var times: ({})        // "YYYY-MM-DD" -> "HH:MM" ("" = fire immediately on that day)
     property var notified: ({})     // "YYYY-MM-DD" -> true once its notice has shown
     property var sortedEvents: []   // [{ key, date }] ascending, rebuilt when the set changes
     property bool ready: false
@@ -32,6 +33,35 @@ Scope {
         const n = marks[key]
         return n === undefined ? "" : n
     }
+    function time(key) {
+        const t = times[key]
+        return t === undefined ? "" : t
+    }
+    function parseTimeMinutes(raw) {
+        const s = String(raw ?? "").trim().toLowerCase()
+        if (!s) return -1
+        const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/)
+        if (!m) return -1
+        let h = parseInt(m[1], 10)
+        const min = m[2] !== undefined ? parseInt(m[2], 10) : 0
+        const ap = m[3] || ""
+        if (min < 0 || min > 59) return -1
+        if (ap) {
+            if (h < 1 || h > 12) return -1
+            if (ap === "am") h = (h === 12) ? 0 : h
+            else h = (h === 12) ? 12 : h + 12
+        } else {
+            if (h < 0 || h > 23) return -1
+        }
+        return h * 60 + min
+    }
+    function normalizeTime(raw) {
+        const mins = parseTimeMinutes(raw)
+        if (mins < 0) return ""
+        const hh = String(Math.floor(mins / 60)).padStart(2, "0")
+        const mm = String(mins % 60).padStart(2, "0")
+        return hh + ":" + mm
+    }
     function valid(key) {
         return /^\d{4}-\d{2}-\d{2}$/.test(key) && keyFor(dateFor(key)) === key
     }
@@ -48,6 +78,9 @@ Scope {
         const m = Object.assign({}, marks)
         delete m[key]
         marks = m
+        const t = Object.assign({}, times)
+        delete t[key]
+        times = t
         const n = Object.assign({}, notified)
         delete n[key]
         notified = n
@@ -63,7 +96,7 @@ Scope {
         const m = Object.assign({}, marks)
         m[key] = text
         marks = m
-        // If editing today's note, re-arm today's notification so it fires with the updated note
+        // If editing today's note (and no future time is set), re-arm today's notification
         if (key === keyFor(new Date()) && text.trim() !== "") {
             const n = Object.assign({}, notified)
             delete n[key]
@@ -72,6 +105,21 @@ Scope {
             noteDueTimer.restart()
         }
         save()
+    }
+
+    function setTime(key, raw) {
+        if (!has(key)) return
+        const norm = normalizeTime(raw)
+        if ((times[key] ?? "") === norm) return
+        const t = Object.assign({}, times)
+        if (norm === "") delete t[key]
+        else t[key] = norm
+        times = t
+        const n = Object.assign({}, notified)
+        delete n[key]
+        notified = n
+        save()
+        if (key === keyFor(new Date())) Qt.callLater(() => store.checkDue(new Date()))
     }
 
     Timer {
@@ -86,6 +134,7 @@ Scope {
     function clear() {
         if (!Object.keys(marks).length) return
         marks = ({})
+        times = ({})
         notified = ({})
         rebuild()
         save()
@@ -111,13 +160,18 @@ Scope {
             save()
         }
     }
-    // Fire once on the morning of a marked day (and on the first start that day).
+    // Fire once on a marked day — immediately if no time is set, or once the chosen HH:MM is reached.
     function checkDue(now) {
         const k = keyFor(now)
         pruneNotified(k)
         if (!has(k) || notified[k]) return
         // If today was just marked seconds ago and user is still typing a note, wait for noteDueTimer
         if (noteDueTimer.running && noteDueTimer.pendingKey === k) return
+        const targetMin = parseTimeMinutes(time(k))
+        if (targetMin >= 0) {
+            const nowMin = now.getHours() * 60 + now.getMinutes()
+            if (nowMin < targetMin) return
+        }
         const n = Object.assign({}, notified)
         n[k] = true
         notified = n
@@ -138,7 +192,7 @@ Scope {
             pendingWrite = true
             return
         }
-        file.setText(JSON.stringify({ marks: store.marks, notified: store.notified }))
+        file.setText(JSON.stringify({ marks: store.marks, times: store.times, notified: store.notified }))
     }
     property bool pendingWrite: false
 
@@ -153,7 +207,17 @@ Scope {
                 const data = JSON.parse(text() || "{}")
                 const marks = {}
                 for (const k in data.marks) if (store.valid(k)) marks[k] = String(data.marks[k] ?? "")
+                const times = {}
+                if (data.times && typeof data.times === "object") {
+                    for (const k in data.times) {
+                        if (store.valid(k)) {
+                            const norm = store.normalizeTime(data.times[k])
+                            if (norm !== "") times[k] = norm
+                        }
+                    }
+                }
                 store.marks = marks
+                store.times = times
                 store.notified = data.notified && typeof data.notified === "object" ? data.notified : ({})
             } catch (e) {
                 // The next mark overwrites the file, so keep what was in it.
