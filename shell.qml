@@ -87,12 +87,12 @@ PanelWindow {
         ])
     }
 
-    function triggerPowerVortex(action) {
+    function triggerPowerVortex(action, overrideStyle) {
         activePanel = ""
         sysMenu.close()
         vortexLoader.active = true
         Qt.callLater(() => {
-            if (vortexLoader.item) vortexLoader.item.trigger(action)
+            if (vortexLoader.item) vortexLoader.item.trigger(action, overrideStyle)
         })
     }
 
@@ -182,6 +182,7 @@ PanelWindow {
             muted: bar.muted
             onWallpaperPicked: path => bar.setWallpaper(path)
             onOpenSetupWizard: bar.openSetup()
+            onPreviewPowerAnimation: style => bar.triggerPowerVortex("preview", style)
             onVolumeChangedByUser: val => bar.setVolume(val)
             onMuteToggled: bar.toggleMute()
             onDismissed: Qt.callLater(() => settingsLoader.active = false)

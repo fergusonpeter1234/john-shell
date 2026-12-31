@@ -42,6 +42,7 @@ FloatingWindow {
 
     signal wallpaperPicked(string path)
     signal openSetupWizard()
+    signal previewPowerAnimation(string style)
     signal volumeChangedByUser(real value)
     signal muteToggled()
     signal dismissed()
@@ -1148,6 +1149,63 @@ FloatingWindow {
                                     const n = Math.round(v)
                                     Config.preview("cursorSize", n)
                                     Compositor.setCursor(Config.cursorTheme, n)
+                                }
+                            }
+
+                            SectionHead { text: "POWER ANIMATION" }
+
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Shutdown & Restart Style"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Plays on Power off, Restart, and Log out (Esc cancels early)"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                SegChoice {
+                                    options: [
+                                        { value: "vortex", label: "Black Hole" },
+                                        { value: "crt", label: "CRT Off" },
+                                        { value: "fade", label: "Fade" },
+                                        { value: "off", label: "Off" }
+                                    ]
+                                    value: Config.powerAnimation
+                                    onPicked: v => Config.preview("powerAnimation", v)
+                                }
+                            }
+
+                            SliderCard {
+                                sliderId: "powerAnimSpeed"
+                                label: "Animation Speed"
+                                desc: "Slow dramatic (0.5x) to snappy (2.0x)"
+                                value: Config.powerAnimSpeed
+                                minVal: 0.5; maxVal: 2.0
+                                readout: Config.powerAnimSpeed.toFixed(1) + "x"
+                                onMoved: v => Config.preview("powerAnimSpeed", Math.round(v * 10) / 10)
+                            }
+
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: "Preview Power Animation"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                    Text { text: "Safe dry-run — won't shut down your system"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
+                                }
+                                Rectangle {
+                                    width: 88; height: 32; radius: 16
+                                    color: pvm.containsMouse ? win.uiAccent : win.alpha(win.uiAccent, 0.25)
+                                    border.width: 1; border.color: win.alpha(win.uiAccent, 0.6)
+                                    scale: pvm.pressed ? 0.92 : pvm.containsMouse ? 1.06 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "\uF04B Preview"
+                                        font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
+                                        color: pvm.containsMouse ? Qt.darker(win.uiAccent, 3.2) : win.uiText
+                                    }
+                                    MouseArea {
+                                        id: pvm
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: win.previewPowerAnimation(Config.powerAnimation)
+                                    }
                                 }
                             }
                         }

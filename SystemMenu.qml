@@ -102,8 +102,7 @@ Item {
         }
         armed = ""
         close()
-        if (a.id === "poweroff" || a.id === "reboot") powerAction(a.id)
-        else if (a.id === "logout") Compositor.logout()
+        if (a.id === "poweroff" || a.id === "reboot" || a.id === "logout") powerAction(a.id)
     }
 
     readonly property string powerScript: '[ -d /run/systemd/system ] && exec systemctl "$1"; exec loginctl "$1"'
