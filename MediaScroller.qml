@@ -48,6 +48,17 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: 6
+        color: Qt.rgba(1, 1, 1, 0.12)
+        opacity: (Config.hoverEffect && mediaMouse.containsMouse) ? 1.0 : 0.0
+        scale: Config.hoverEffect ? (mediaMouse.pressed ? 0.94 : mediaMouse.containsMouse ? 1.08 : 1.0) : 1.0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+    }
+
     Row {
         id: row
         anchors.centerIn: parent
@@ -115,17 +126,6 @@ Item {
                 }
             }
         }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: -3
-        radius: 6
-        color: Qt.rgba(1, 1, 1, 0.12)
-        opacity: (Config.hoverEffect && mediaMouse.containsMouse) ? 1.0 : 0.0
-        scale: Config.hoverEffect ? (mediaMouse.pressed ? 0.94 : mediaMouse.containsMouse ? 1.08 : 1.0) : 1.0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
     }
 
     MouseArea {

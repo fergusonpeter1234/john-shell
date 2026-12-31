@@ -12,7 +12,10 @@ Row {
 
     property int count: 9
     property real uiScale: 1.0
+    property real iconScale: 1.0
     property string style: Config.workspaceStyle
+
+    signal clickedButton(int button, real anchorX)
 
     spacing: Math.round(5 * uiScale)
 
@@ -178,7 +181,7 @@ Row {
                 spacing: Math.round(4 * root.uiScale)
 
                 Item {
-                    width: Math.round(12 * root.uiScale)
+                    width: Math.round(12 * root.uiScale * root.iconScale)
                     height: width
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -198,7 +201,7 @@ Row {
                         anchors.centerIn: parent
                         text: root.fallbackGlyph(pill.appClass)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(10 * root.uiScale)
+                        font.pixelSize: Math.round(10 * root.uiScale * root.iconScale)
                         color: Theme.colors.fg
                     }
                 }
@@ -219,7 +222,14 @@ Row {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Compositor.focusWorkspace(pill.wsId)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.LeftButton && Config.widgetOpt("workspaces", "leftClick", "default") === "default") {
+                        Compositor.focusWorkspace(pill.wsId)
+                    } else {
+                        root.clickedButton(mouse.button, pill.mapToItem(null, pill.width / 2, 0).x)
+                    }
+                }
             }
         }
     }

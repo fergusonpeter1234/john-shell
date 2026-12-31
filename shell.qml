@@ -180,6 +180,23 @@ PanelWindow {
         runAction(chosen === "default" ? def : chosen, anchorX, ands)
     }
 
+    function formatClock(dt) {
+        const showDate = Config.widgetOpt("clock", "showDate", true)
+        const customTime = Config.timeFormat.trim()
+        const customDate = Config.dateFormat.trim()
+        let timeStr = ""
+        if (customTime !== "") {
+            timeStr = Qt.formatDateTime(dt, customTime)
+        } else if (Config.clock24h) {
+            timeStr = Qt.formatDateTime(dt, "HH:mm")
+        } else {
+            timeStr = (dt.getHours() % 12 || 12) + ":" + Qt.formatDateTime(dt, "mm AP")
+        }
+        if (!showDate) return timeStr
+        const dateStr = customDate !== "" ? Qt.formatDateTime(dt, customDate) : Qt.formatDateTime(dt, "dddd, MMMM d")
+        return dateStr !== "" ? (timeStr + " | " + dateStr) : timeStr
+    }
+
     function togglePanel(name) {
         if (name === "settings") { openSettings(0); return }
         if (name === "wallpapers") { openSettings(1); return }
@@ -860,7 +877,8 @@ PanelWindow {
             Component {
                 id: wLogo
                 Item {
-                    width: bar.logoPx; height: bar.logoPx
+                    readonly property real isc: Config.widgetScale("logo") * Config.widgetIconScale("logo")
+                    width: Math.round(bar.logoPx * isc); height: width
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
                         color: Qt.rgba(1, 1, 1, 0.12)
@@ -871,25 +889,33 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent; text: Distro.glyph
-                        font.family: Theme.fontFamily; font.pixelSize: bar.logoPx; color: Theme.colors.fg
+                        font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.logoPx * parent.isc); color: Theme.colors.fg
                         scale: Config.hoverEffect ? (lm.pressed ? 0.82 : (lm.containsMouse || sysMenu.opened) ? 1.2 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.8 } }
                     }
                     MouseArea {
                         id: lm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { bar.activePanel = ""; sysMenu.toggle(parent.mapToItem(null, parent.width / 2, 0).x) }
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: m => bar.handleWidgetClick("logo", m.button, "menu", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
                     }
                 }
             }
 
             Component {
                 id: wWorkspaces
-                Workspaces { count: Config.workspaces; uiScale: bar.barScale }
+                Workspaces {
+                    count: Config.workspaces
+                    uiScale: bar.barScale * Config.widgetScale("workspaces")
+                    iconScale: Config.widgetIconScale("workspaces")
+                    onClickedButton: (btn, ax) => bar.handleWidgetClick("workspaces", btn, "none", "none", "none", ax)
+                }
             }
 
             Component {
                 id: wCat
                 Item {
+                    readonly property real ws: Config.widgetScale("cat")
+                    readonly property real isc: ws * Config.widgetIconScale("cat")
                     visible: Config.showCat
                     implicitWidth: catRow.implicitWidth; implicitHeight: catRow.implicitHeight
                     Rectangle {
@@ -901,19 +927,19 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Row {
-                        id: catRow; spacing: bar.iconGap
+                        id: catRow; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (cm.pressed ? 0.88 : cm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                         CpuCat {
                             id: barCat; anchors.verticalCenter: parent.verticalCenter
-                            cpu: stats.cpu; catSize: bar.catPx
+                            cpu: stats.cpu; catSize: Math.round(bar.catPx * parent.parent.isc)
                             tint: stats.cpu > 80 ? Theme.colors.crit : stats.cpu > 50 ? Theme.colors.warn : Theme.colors.fg
                         }
                         Text {
                             visible: Config.widgetOpt("cat", "showCpuText", false)
                             anchors.verticalCenter: parent.verticalCenter
                             text: Math.round(stats.cpu) + "%"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg
                         }
                     }
                     MouseArea {
@@ -927,6 +953,7 @@ PanelWindow {
             Component {
                 id: wClock
                 Item {
+                    readonly property real ws: Config.widgetScale("clock")
                     width: ct.implicitWidth; height: ct.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
@@ -938,11 +965,8 @@ PanelWindow {
                     }
                     Text {
                         id: ct
-                        readonly property bool showDate: Config.widgetOpt("clock", "showDate", true)
-                        text: Config.clock24h
-                            ? Qt.formatDateTime(bar.currentTime, showDate ? "HH:mm | dddd, MMMM d" : "HH:mm")
-                            : (bar.currentTime.getHours() % 12 || 12) + ":" + Qt.formatDateTime(bar.currentTime, showDate ? "mm AP | dddd, MMMM d" : "mm AP")
-                        font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg
+                        text: bar.formatClock(bar.currentTime)
+                        font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.ws); font.weight: Font.Medium; color: Theme.colors.fg
                         scale: Config.hoverEffect ? (clkm.pressed ? 0.94 : clkm.containsMouse ? 1.08 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
@@ -957,15 +981,17 @@ PanelWindow {
             Component {
                 id: wMedia
                 MediaScroller {
+                    readonly property real ws: Config.widgetScale("media")
+                    readonly property real isc: ws * Config.widgetIconScale("media")
                     visible: Config.showMedia && mediaState.active && mediaState.title !== ""
                     media: mediaState
                     showArt: Config.widgetOpt("media", "showArt", true)
-                    maxWidth: Math.round(140 * bar.barScale)
-                    scrollGap: Math.round(20 * bar.barScale)
+                    maxWidth: Math.round(140 * bar.barScale * ws)
+                    scrollGap: Math.round(20 * bar.barScale * ws)
                     scrollSpeed: 36 * bar.barScale
-                    artSize: Math.round(14 * bar.barScale)
-                    fontSize: bar.fontPx
-                    iconGap: bar.iconGap
+                    artSize: Math.round(14 * bar.barScale * isc)
+                    fontSize: Math.round(bar.fontPx * ws)
+                    iconGap: Math.round(bar.iconGap * ws)
                     onPanelRequested: bar.togglePanel("media")
                     onClickedButton: btn => bar.handleWidgetClick("media", btn, "playpause", "media", "media-big", mapToItem(null, width / 2, 0).x)
                 }
@@ -974,6 +1000,8 @@ PanelWindow {
             Component {
                 id: wNetwork
                 Item {
+                    readonly property real ws: Config.widgetScale("network")
+                    readonly property real isc: ws * Config.widgetIconScale("network")
                     implicitWidth: wr.implicitWidth; implicitHeight: wr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
@@ -984,20 +1012,20 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: wr; spacing: bar.iconGap
+                        id: wr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (wm.pressed ? 0.92 : wm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: wifiState.vpnConnected ? String.fromCodePoint(0xF0498) : wifiState.icon
-                            font.family: Theme.fontFamily; font.pixelSize: bar.iconPx
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc)
                             color: wifiState.connected ? Theme.colors.fg : Theme.colors.muted
                         }
                         Text {
                             visible: Config.widgetOpt("network", "showSsid", true) && wifiState.connected && wifiState.ssid !== ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: wifiState.ssid
-                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg
                         }
                     }
                     MouseArea {
@@ -1011,6 +1039,8 @@ PanelWindow {
             Component {
                 id: wBattery
                 Item {
+                    readonly property real ws: Config.widgetScale("battery")
+                    readonly property real isc: ws * Config.widgetIconScale("battery")
                     visible: Config.showBattery && stats.hasBattery
                     implicitWidth: batR.implicitWidth; implicitHeight: batR.implicitHeight
                     readonly property color batColor: (stats.battery <= 15 && !stats.charging) ? Theme.colors.crit : stats.charging ? Theme.colors.good : Theme.colors.fg
@@ -1023,19 +1053,19 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: batR; spacing: bar.iconGap
+                        id: batR; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (batM.pressed ? 0.92 : batM.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: stats.charging ? "\uF0E7" : stats.battery >= 90 ? "\uF240" : stats.battery >= 65 ? "\uF241" : stats.battery >= 40 ? "\uF242" : stats.battery >= 15 ? "\uF243" : "\uF244"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: batColor
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: batColor
                         }
                         Text {
                             visible: Config.widgetOpt("battery", "showPct", true)
                             anchors.verticalCenter: parent.verticalCenter
                             text: stats.battery + "%"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: batColor
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: batColor
                         }
                     }
                     MouseArea {
@@ -1050,6 +1080,8 @@ PanelWindow {
             Component {
                 id: wVolume
                 Item {
+                    readonly property real ws: Config.widgetScale("volume")
+                    readonly property real isc: ws * Config.widgetIconScale("volume")
                     implicitWidth: vr.implicitWidth; implicitHeight: vr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
@@ -1060,20 +1092,20 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: vr; spacing: bar.iconGap
+                        id: vr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (vm.pressed ? 0.92 : vm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: bar.muted || bar.volume === 0 ? "\uF026" : bar.volume < 50 ? "\uF027" : "\uF028"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.iconPx
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc)
                             color: bar.muted ? Theme.colors.crit : Theme.colors.fg
                         }
                         Text {
                             visible: Config.widgetOpt("volume", "showPct", true)
                             anchors.verticalCenter: parent.verticalCenter
                             text: bar.volume + "%"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium
                             color: bar.muted ? Theme.colors.muted : Theme.colors.fg
                         }
                     }
@@ -1096,6 +1128,8 @@ PanelWindow {
             Component {
                 id: wNightlight
                 Item {
+                    readonly property real ws: Config.widgetScale("nightlight")
+                    readonly property real isc: ws * Config.widgetIconScale("nightlight")
                     implicitWidth: nlr.implicitWidth; implicitHeight: nlr.implicitHeight
                     opacity: Deps.hasNightLight ? 1.0 : 0.4
                     Rectangle {
@@ -1107,24 +1141,23 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
                     Row {
-                        id: nlr; spacing: bar.iconGap
+                        id: nlr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (nlm.pressed ? 0.88 : nlm.containsMouse ? 1.15 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Config.nightLight ? "\uF186" : "\uF185"
-                            font.family: Theme.fontFamily; font.pixelSize: bar.iconPx
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc)
                             color: Config.nightLight ? Theme.colors.warn : Theme.colors.fg
                             Behavior on color { ColorAnimation { duration: 160 } }
                         }
                     }
                     MouseArea {
                         id: nlm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        enabled: Deps.hasNightLight
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: m => bar.handleWidgetClick("nightlight", m.button, "nightlight", "brightness", "none", parent.mapToItem(null, parent.width / 2, 0).x)
                         onWheel: event => {
-                            if (!Config.nightLight) return
+                            if (!Deps.hasNightLight || !Config.nightLight) return
                             const next = Math.max(2500, Math.min(6500, Config.nightLightTemp + (event.angleDelta.y > 0 ? 200 : -200)))
                             Config.set("nightLightTemp", next)
                             Compositor.applyNightLight(true, next)
@@ -1136,6 +1169,8 @@ PanelWindow {
             Component {
                 id: wBrightness
                 Item {
+                    readonly property real ws: Config.widgetScale("brightness")
+                    readonly property real isc: ws * Config.widgetIconScale("brightness")
                     visible: brightnessState.available
                     implicitWidth: brr.implicitWidth; implicitHeight: brr.implicitHeight
                     Rectangle {
@@ -1147,11 +1182,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: brr; spacing: bar.iconGap
+                        id: brr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (brm.pressed ? 0.92 : brm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF185"; font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Config.nightLight ? Theme.colors.warn : Theme.colors.fg }
-                        Text { visible: Config.widgetOpt("brightness", "showPct", true); anchors.verticalCenter: parent.verticalCenter; text: brightnessState.level + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF185"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: Config.nightLight ? Theme.colors.warn : Theme.colors.fg }
+                        Text { visible: Config.widgetOpt("brightness", "showPct", true); anchors.verticalCenter: parent.verticalCenter; text: brightnessState.level + "%"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg }
                     }
                     MouseArea {
                         id: brm; property real travel: 0
@@ -1171,6 +1206,8 @@ PanelWindow {
             Component {
                 id: wTimer
                 Item {
+                    readonly property real ws: Config.widgetScale("timer")
+                    readonly property real isc: ws * Config.widgetIconScale("timer")
                     implicitWidth: tmr.implicitWidth; implicitHeight: tmr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6
@@ -1181,11 +1218,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                     }
                     Row {
-                        id: tmr; spacing: bar.iconGap
+                        id: tmr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (tmm.pressed ? 0.9 : tmm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF2F2"; font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: timerState.anyRunning ? Theme.colors.accent : Theme.colors.fg }
-                        Text { visible: timerState.anyRunning; anchors.verticalCenter: parent.verticalCenter; text: timerState.barReadout; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.DemiBold; color: Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "\uF2F2"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: timerState.anyRunning ? Theme.colors.accent : Theme.colors.fg }
+                        Text { visible: timerState.anyRunning; anchors.verticalCenter: parent.verticalCenter; text: timerState.barReadout; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.DemiBold; color: Theme.colors.fg }
                     }
                     MouseArea {
                         id: tmm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1198,6 +1235,8 @@ PanelWindow {
             Component {
                 id: wRam
                 Item {
+                    readonly property real ws: Config.widgetScale("ram")
+                    readonly property real isc: ws * Config.widgetIconScale("ram")
                     implicitWidth: ramR.implicitWidth; implicitHeight: ramR.implicitHeight
                     readonly property string fmt: Config.widgetOpt("ram", "format", "gb")
                     Rectangle {
@@ -1208,20 +1247,20 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: ramR; spacing: bar.iconGap
+                        id: ramR; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (ramM.pressed ? 0.92 : ramM.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF035B); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: stats.memPct > 85 ? Theme.colors.crit : Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF035B); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: stats.memPct > 85 ? Theme.colors.crit : Theme.colors.fg }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: fmt === "pct" ? (stats.memPct + "%") : fmt === "both" ? (stats.memUsedGb.toFixed(1) + "G · " + stats.memPct + "%") : (stats.memUsedGb.toFixed(1) + "G")
-                            font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg
+                            font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg
                         }
                     }
                     MouseArea {
                         id: ramM; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onClicked: m => bar.handleWidgetClick("ram", m.button, "cpu", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
+                        onClicked: m => bar.handleWidgetClick("ram", m.button, "ram", "none", "none", parent.mapToItem(null, parent.width / 2, 0).x)
                     }
                 }
             }
@@ -1229,6 +1268,8 @@ PanelWindow {
             Component {
                 id: wSysmon
                 Item {
+                    readonly property real ws: Config.widgetScale("sysmon")
+                    readonly property real isc: ws * Config.widgetIconScale("sysmon")
                     implicitWidth: smr.implicitWidth; implicitHeight: smr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
@@ -1238,11 +1279,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.3 } }
                     }
                     Row {
-                        id: smr; spacing: bar.iconGap
+                        id: smr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (smm.pressed ? 0.9 : smm.containsMouse ? 1.12 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.3 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF012A); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.accent }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: Math.round(stats.cpu) + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF012A); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: Theme.colors.accent }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: Math.round(stats.cpu) + "%"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg }
                     }
                     MouseArea {
                         id: smm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1255,6 +1296,8 @@ PanelWindow {
             Component {
                 id: wTemp
                 Item {
+                    readonly property real ws: Config.widgetScale("temp")
+                    readonly property real isc: ws * Config.widgetIconScale("temp")
                     implicitWidth: tmpr.implicitWidth; implicitHeight: tmpr.implicitHeight
                     readonly property color tc: stats.tempC > 82 ? Theme.colors.crit : stats.tempC > 68 ? Theme.colors.warn : Theme.colors.fg
                     Rectangle {
@@ -1265,11 +1308,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: tmpr; spacing: bar.iconGap
+                        id: tmpr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (tmpm.pressed ? 0.92 : tmpm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF050F); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: tc }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.tempC > 0 ? (stats.tempC + "°C") : "—"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: tc }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF050F); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: tc }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.tempC > 0 ? (stats.tempC + "°C") : "—"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: tc }
                     }
                     MouseArea {
                         id: tmpm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1282,6 +1325,8 @@ PanelWindow {
             Component {
                 id: wDisk
                 Item {
+                    readonly property real ws: Config.widgetScale("disk")
+                    readonly property real isc: ws * Config.widgetIconScale("disk")
                     implicitWidth: dskr.implicitWidth; implicitHeight: dskr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
@@ -1291,11 +1336,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: dskr; spacing: bar.iconGap
+                        id: dskr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (dskm.pressed ? 0.92 : dskm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF02CA); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: stats.diskPct > 90 ? Theme.colors.crit : Theme.colors.fg }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.diskPct + "%"; font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF02CA); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: stats.diskPct > 90 ? Theme.colors.crit : Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: stats.diskPct + "%"; font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg }
                     }
                     MouseArea {
                         id: dskm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1308,6 +1353,8 @@ PanelWindow {
             Component {
                 id: wNetspeed
                 Item {
+                    readonly property real ws: Config.widgetScale("netspeed")
+                    readonly property real isc: ws * Config.widgetIconScale("netspeed")
                     implicitWidth: nsr.implicitWidth; implicitHeight: nsr.implicitHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -4; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
@@ -1317,11 +1364,11 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     }
                     Row {
-                        id: nsr; spacing: bar.iconGap
+                        id: nsr; spacing: Math.round(bar.iconGap * parent.ws)
                         scale: Config.hoverEffect ? (nsm.pressed ? 0.92 : nsm.containsMouse ? 1.1 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF06F3); font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.accent }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "↓" + stats.formatSpeed(stats.netDownKbs); font.family: Theme.fontFamily; font.pixelSize: bar.fontPx; font.weight: Font.Medium; color: Theme.colors.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xF06F3); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.parent.isc); color: Theme.colors.accent }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "↓" + stats.formatSpeed(stats.netDownKbs); font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.fontPx * parent.parent.ws); font.weight: Font.Medium; color: Theme.colors.fg }
                     }
                     MouseArea {
                         id: nsm; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1334,7 +1381,8 @@ PanelWindow {
             Component {
                 id: wLock
                 Item {
-                    width: bar.iconPx + 4; height: bar.iconPx + 4
+                    readonly property real isc: Config.widgetScale("lock") * Config.widgetIconScale("lock")
+                    width: Math.round((bar.iconPx + 4) * isc); height: width
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: (Config.hoverEffect && lkm.containsMouse) ? 1.0 : 0.0
@@ -1344,7 +1392,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent; text: String.fromCodePoint(0xF033E)
-                        font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
+                        font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.isc); color: Theme.colors.fg
                         scale: Config.hoverEffect ? (lkm.pressed ? 0.85 : lkm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
@@ -1359,7 +1407,8 @@ PanelWindow {
             Component {
                 id: wScreenshot
                 Item {
-                    width: bar.iconPx + 4; height: bar.iconPx + 4
+                    readonly property real isc: Config.widgetScale("screenshot") * Config.widgetIconScale("screenshot")
+                    width: Math.round((bar.iconPx + 4) * isc); height: width
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: (Config.hoverEffect && ssm.containsMouse) ? 1.0 : 0.0
@@ -1369,7 +1418,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent; text: "\uF030"
-                        font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
+                        font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.isc); color: Theme.colors.fg
                         scale: Config.hoverEffect ? (ssm.pressed ? 0.85 : ssm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }
@@ -1384,7 +1433,8 @@ PanelWindow {
             Component {
                 id: wPower
                 Item {
-                    width: bar.iconPx + 4; height: bar.iconPx + 4
+                    readonly property real isc: Config.widgetScale("power") * Config.widgetIconScale("power")
+                    width: Math.round((bar.iconPx + 4) * isc); height: width
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -3; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
                         opacity: (Config.hoverEffect && pwm.containsMouse) ? 1.0 : 0.0
@@ -1394,7 +1444,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent; text: String.fromCodePoint(0xF0425)
-                        font.family: Theme.fontFamily; font.pixelSize: bar.iconPx; color: Theme.colors.fg
+                        font.family: Theme.fontFamily; font.pixelSize: Math.round(bar.iconPx * parent.isc); color: Theme.colors.fg
                         scale: Config.hoverEffect ? (pwm.pressed ? 0.85 : pwm.containsMouse ? 1.18 : 1.0) : 1.0
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
                     }

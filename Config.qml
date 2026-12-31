@@ -21,6 +21,8 @@ QtObject {
         workspaces: 9,
         workspaceStyle: "active-icon",
         clock24h: false,
+        timeFormat: "",
+        dateFormat: "",
         showCat: true,
         showMedia: true,
         showBattery: true,
@@ -60,6 +62,8 @@ QtObject {
     readonly property int workspaces: Math.max(1, Math.min(10, Math.round(Number(val("workspaces")))))
     readonly property string workspaceStyle: String(val("workspaceStyle") || "active-icon")
     readonly property bool clock24h: val("clock24h") === true
+    readonly property string timeFormat: String(val("timeFormat") || "")
+    readonly property string dateFormat: String(val("dateFormat") || "")
     readonly property bool showCat: val("showCat") !== false
     readonly property bool showMedia: val("showMedia") !== false
     readonly property bool showBattery: val("showBattery") !== false
@@ -87,6 +91,16 @@ QtObject {
     function widgetOpt(widgetId, key, fallback) {
         const cfg = widgetConfig[widgetId]
         return (cfg && cfg[key] !== undefined) ? cfg[key] : fallback
+    }
+
+    function widgetScale(widgetId) {
+        const v = Number(widgetOpt(widgetId, "scale", 1.0))
+        return isNaN(v) ? 1.0 : Math.max(0.6, Math.min(1.8, v))
+    }
+
+    function widgetIconScale(widgetId) {
+        const v = Number(widgetOpt(widgetId, "iconScale", 1.0))
+        return isNaN(v) ? 1.0 : Math.max(0.6, Math.min(1.8, v))
     }
 
     function previewWidgetOpt(widgetId, key, value) {

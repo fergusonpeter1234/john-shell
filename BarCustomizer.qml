@@ -490,49 +490,254 @@ PanelWindow {
             }
         }
 
-        // ── PER-WIDGET INSPECTOR CARD (click any bar chip to customize clicks & features!) ──
+        // ── PER-WIDGET INSPECTOR CARD (click any bar chip to customize clicks, scale & features!) ──
         Rectangle {
             id: inspector
             visible: cust.inspectedId !== "" && !cust.dragging
             readonly property var meta: cust.widgetMeta(cust.inspectedId)
+            readonly property real maxH: Math.max(240, rootItem.height - lanesBar.height - dock.height - 104)
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: lanesBar.bottom
-            anchors.topMargin: 60
-            width: Math.min(parent.width - 80, 680)
-            implicitHeight: inspCol.implicitHeight + 28
+            anchors.topMargin: 58
+            width: Math.min(parent.width - 80, 700)
+            height: Math.min(inspCol.implicitHeight + 32, maxH)
             radius: 20
-            color: Qt.rgba(cust.bgTint.r * 0.30, cust.bgTint.g * 0.30, cust.bgTint.b * 0.30, 0.84)
+            color: Qt.rgba(cust.bgTint.r * 0.30, cust.bgTint.g * 0.30, cust.bgTint.b * 0.30, 0.86)
             border.width: 1
             border.color: Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.55)
             scale: visible ? 1.0 : 0.94
             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.0 } }
 
-            ColumnLayout {
-                id: inspCol
+            Flickable {
                 anchors.fill: parent
                 anchors.margins: 16
-                spacing: 12
+                contentWidth: width
+                contentHeight: inspCol.implicitHeight
+                clip: true
 
-                // Inspector header
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    Text { text: inspector.meta.glyph; font.family: Theme.fontFamily; font.pixelSize: 16; color: cust.accent }
-                    Text { text: inspector.meta.name + " Settings"; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold; color: cust.fg }
-                    Item { Layout.fillWidth: true }
-                    Rectangle {
-                        width: 84; height: 26; radius: 13
-                        color: irM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                        Text { anchors.centerIn: parent; text: "Reset"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
-                        MouseArea { id: irM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.resetWidgetOpts(cust.inspectedId) }
+                ColumnLayout {
+                    id: inspCol
+                    width: parent.width
+                    spacing: 11
+
+                    // Inspector header
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Text { text: inspector.meta.glyph; font.family: Theme.fontFamily; font.pixelSize: 16; color: cust.accent }
+                        Text { text: inspector.meta.name + " Settings"; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold; color: cust.fg }
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            width: 84; height: 26; radius: 13
+                            color: irM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                            Text { anchors.centerIn: parent; text: "Reset"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
+                            MouseArea {
+                                id: irM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Config.resetWidgetOpts(cust.inspectedId)
+                                    if (cust.inspectedId === "clock") {
+                                        Config.preview("timeFormat", "")
+                                        Config.preview("dateFormat", "")
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: 26; height: 26; radius: 13
+                            color: icM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                            Text { anchors.centerIn: parent; text: "\uF00D"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
+                            MouseArea { id: icM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cust.inspectedId = "" }
+                        }
                     }
-                    Rectangle {
-                        width: 26; height: 26; radius: 13
-                        color: icM.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                        Text { anchors.centerIn: parent; text: "\uF00D"; font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fg }
-                        MouseArea { id: icM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cust.inspectedId = "" }
+
+                    // Per-widget Button Scale & Icon Scale sliders
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        component ScalePill: Rectangle {
+                            id: sp
+                            property string title: ""
+                            property real val: 1.0
+                            signal adjusted(real next)
+                            Layout.fillWidth: true
+                            height: 34; radius: 12
+                            color: Qt.rgba(1, 1, 1, 0.06)
+                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10; anchors.rightMargin: 10
+                                spacing: 8
+                                Text {
+                                    text: sp.title
+                                    font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: Font.Medium; color: cust.fgDim
+                                }
+                                // Draggable slider track
+                                Item {
+                                    id: sTrack
+                                    Layout.fillWidth: true
+                                    height: 20
+                                    readonly property real frac: Math.max(0, Math.min(1, (sp.val - 0.6) / 1.2))
+
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width; height: 5; radius: 2.5
+                                        color: Qt.rgba(1, 1, 1, 0.14)
+                                        Rectangle {
+                                            width: parent.width * sTrack.frac; height: parent.height; radius: 2.5
+                                            color: cust.accent
+                                        }
+                                    }
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: Math.max(0, Math.min(parent.width - width, parent.width * sTrack.frac - width / 2))
+                                        width: 13; height: 13; radius: 6.5
+                                        color: "#ffffff"
+                                        border.width: 2; border.color: cust.accent
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        function setFromX(mx) {
+                                            const f = Math.max(0, Math.min(1, mx / Math.max(1, width)))
+                                            const v = Math.round((0.6 + f * 1.2) * 20) / 20
+                                            sp.adjusted(v)
+                                        }
+                                        onPressed: m => setFromX(m.x)
+                                        onPositionChanged: m => { if (pressed) setFromX(m.x) }
+                                    }
+                                }
+                                Text {
+                                    text: Math.round(sp.val * 100) + "%"
+                                    font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: cust.fg
+                                    Layout.minimumWidth: 34; horizontalAlignment: Text.AlignRight
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sp.adjusted(1.0) }
+                                }
+                            }
+                        }
+
+                        ScalePill {
+                            title: "Button Scale"
+                            val: Config.widgetScale(cust.inspectedId)
+                            onAdjusted: v => Config.previewWidgetOpt(cust.inspectedId, "scale", v)
+                        }
+                        ScalePill {
+                            visible: cust.inspectedId !== "clock"
+                            title: "Icon Scale"
+                            val: Config.widgetIconScale(cust.inspectedId)
+                            onAdjusted: v => Config.previewWidgetOpt(cust.inspectedId, "iconScale", v)
+                        }
                     }
-                }
+
+                    // Custom Time & Date Format editor (shown when inspecting Clock)
+                    ColumnLayout {
+                        visible: cust.inspectedId === "clock"
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            // Time format input
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "TIME FORMAT"; font.family: Theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0; color: cust.fgDim }
+                                    Item { Layout.fillWidth: true }
+                                    Repeater {
+                                        model: [
+                                            { label: "Auto", fmt: "" },
+                                            { label: "12h:s", fmt: "h:mm:ss AP" },
+                                            { label: "24h", fmt: "HH:mm" },
+                                            { label: "24h:s", fmt: "HH:mm:ss" }
+                                        ]
+                                        Rectangle {
+                                            required property var modelData
+                                            readonly property bool sel: Config.timeFormat === modelData.fmt
+                                            width: tpL.implicitWidth + 10; height: 18; radius: 9
+                                            color: sel ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.36) : Qt.rgba(1, 1, 1, 0.08)
+                                            Text { id: tpL; anchors.centerIn: parent; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 9; color: sel ? cust.fg : cust.fgDim }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.preview("timeFormat", modelData.fmt) }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; height: 30; radius: 9
+                                    color: Qt.rgba(1, 1, 1, 0.07)
+                                    border.width: 1; border.color: timeFmtIn.activeFocus ? cust.accent : Qt.rgba(1, 1, 1, 0.14)
+                                    TextInput {
+                                        id: timeFmtIn
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        verticalAlignment: Text.AlignVCenter
+                                        font.family: Theme.fontFamily; font.pixelSize: 11; color: cust.fg
+                                        selectionColor: cust.accent
+                                        text: Config.timeFormat
+                                        onTextEdited: Config.preview("timeFormat", text)
+                                        Keys.onEscapePressed: keyTrap.forceActiveFocus()
+                                        Keys.onReturnPressed: keyTrap.forceActiveFocus()
+                                    }
+                                    Text {
+                                        visible: timeFmtIn.text === ""
+                                        anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10
+                                        text: Config.clock24h ? "Default (HH:mm)" : "Default (h:mm AP)"
+                                        font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fgDim; opacity: 0.65
+                                    }
+                                }
+                            }
+
+                            // Date format input
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: "DATE FORMAT"; font.family: Theme.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.0; color: cust.fgDim }
+                                    Item { Layout.fillWidth: true }
+                                    Repeater {
+                                        model: [
+                                            { label: "Auto", fmt: "" },
+                                            { label: "Short", fmt: "ddd, MMM d" },
+                                            { label: "Num", fmt: "MM/dd/yyyy" },
+                                            { label: "ISO", fmt: "yyyy-MM-dd" }
+                                        ]
+                                        Rectangle {
+                                            required property var modelData
+                                            readonly property bool sel: Config.dateFormat === modelData.fmt
+                                            width: dpL.implicitWidth + 10; height: 18; radius: 9
+                                            color: sel ? Qt.rgba(cust.accent.r, cust.accent.g, cust.accent.b, 0.36) : Qt.rgba(1, 1, 1, 0.08)
+                                            Text { id: dpL; anchors.centerIn: parent; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 9; color: sel ? cust.fg : cust.fgDim }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.preview("dateFormat", modelData.fmt) }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; height: 30; radius: 9
+                                    color: Qt.rgba(1, 1, 1, 0.07)
+                                    border.width: 1; border.color: dateFmtIn.activeFocus ? cust.accent : Qt.rgba(1, 1, 1, 0.14)
+                                    TextInput {
+                                        id: dateFmtIn
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        verticalAlignment: Text.AlignVCenter
+                                        font.family: Theme.fontFamily; font.pixelSize: 11; color: cust.fg
+                                        selectionColor: cust.accent
+                                        text: Config.dateFormat
+                                        onTextEdited: Config.preview("dateFormat", text)
+                                        Keys.onEscapePressed: keyTrap.forceActiveFocus()
+                                        Keys.onReturnPressed: keyTrap.forceActiveFocus()
+                                    }
+                                    Text {
+                                        visible: dateFmtIn.text === ""
+                                        anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10
+                                        text: "Default (dddd, MMMM d)"
+                                        font.family: Theme.fontFamily; font.pixelSize: 10; color: cust.fgDim; opacity: 0.65
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                 // Widget-specific feature toggles
                 Flow {
@@ -718,6 +923,7 @@ PanelWindow {
                         }
                     }
                 }
+            }
             }
         }
 

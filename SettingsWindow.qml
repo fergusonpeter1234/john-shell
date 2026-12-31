@@ -901,6 +901,100 @@ FloatingWindow {
                             }
                             CardRow {
                                 ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Custom time format"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                        Item { Layout.fillWidth: true }
+                                        Repeater {
+                                            model: [
+                                                { label: "Auto", fmt: "" },
+                                                { label: "h:mm:ss AP", fmt: "h:mm:ss AP" },
+                                                { label: "HH:mm", fmt: "HH:mm" },
+                                                { label: "HH:mm:ss", fmt: "HH:mm:ss" }
+                                            ]
+                                            Rectangle {
+                                                required property var modelData
+                                                readonly property bool sel: Config.timeFormat === modelData.fmt
+                                                width: stpL.implicitWidth + 12; height: 22; radius: 11
+                                                color: sel ? win.alpha(win.uiAccent, 0.34) : win.alpha(win.uiText, 0.08)
+                                                border.width: 1; border.color: sel ? win.uiAccent : "transparent"
+                                                Text { id: stpL; anchors.centerIn: parent; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 10; color: sel ? win.uiText : win.uiTextDim }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.preview("timeFormat", modelData.fmt) }
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true; height: 32; radius: 9
+                                        color: win.alpha(win.uiText, 0.06)
+                                        border.width: 1; border.color: sTimeIn.activeFocus ? win.uiAccent : win.alpha(win.uiText, 0.12)
+                                        TextInput {
+                                            id: sTimeIn
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            verticalAlignment: Text.AlignVCenter
+                                            font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText
+                                            selectionColor: win.uiAccent
+                                            text: Config.timeFormat
+                                            onTextEdited: Config.preview("timeFormat", text)
+                                        }
+                                        Text {
+                                            visible: sTimeIn.text === ""
+                                            anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10
+                                            text: "Leave blank for default (Qt format: h, HH, mm, ss, AP)"
+                                            font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim; opacity: 0.65
+                                        }
+                                    }
+                                }
+                            }
+                            CardRow {
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Custom date format"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
+                                        Item { Layout.fillWidth: true }
+                                        Repeater {
+                                            model: [
+                                                { label: "Auto", fmt: "" },
+                                                { label: "ddd, MMM d", fmt: "ddd, MMM d" },
+                                                { label: "MM/dd/yyyy", fmt: "MM/dd/yyyy" },
+                                                { label: "yyyy-MM-dd", fmt: "yyyy-MM-dd" }
+                                            ]
+                                            Rectangle {
+                                                required property var modelData
+                                                readonly property bool sel: Config.dateFormat === modelData.fmt
+                                                width: sdpL.implicitWidth + 12; height: 22; radius: 11
+                                                color: sel ? win.alpha(win.uiAccent, 0.34) : win.alpha(win.uiText, 0.08)
+                                                border.width: 1; border.color: sel ? win.uiAccent : "transparent"
+                                                Text { id: sdpL; anchors.centerIn: parent; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 10; color: sel ? win.uiText : win.uiTextDim }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.preview("dateFormat", modelData.fmt) }
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true; height: 32; radius: 9
+                                        color: win.alpha(win.uiText, 0.06)
+                                        border.width: 1; border.color: sDateIn.activeFocus ? win.uiAccent : win.alpha(win.uiText, 0.12)
+                                        TextInput {
+                                            id: sDateIn
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            verticalAlignment: Text.AlignVCenter
+                                            font.family: Theme.fontFamily; font.pixelSize: 12; color: win.uiText
+                                            selectionColor: win.uiAccent
+                                            text: Config.dateFormat
+                                            onTextEdited: Config.preview("dateFormat", text)
+                                        }
+                                        Text {
+                                            visible: sDateIn.text === ""
+                                            anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10
+                                            text: "Leave blank for default (Qt format: ddd/dddd, MMM/MMMM, d, yyyy)"
+                                            font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim; opacity: 0.65
+                                        }
+                                    }
+                                }
+                            }
+                            CardRow {
+                                ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
                                     Text { text: "Button hover effect"; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium; color: win.uiText }
                                     Text { text: "Springy highlight & scale-up on bar buttons"; font.family: Theme.fontFamily; font.pixelSize: 10; color: win.uiTextDim }
