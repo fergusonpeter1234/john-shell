@@ -168,43 +168,83 @@ PanelWindow {
         color: "#000000"
     }
 
-    // ── STYLE 1: BLACK HOLE VORTEX ──
+    // ── STYLE 1: MAXED-OUT GARGANTUA / INTERSTELLAR BLACK HOLE VORTEX ──
     Item {
+        id: vortexStage
         anchors.fill: parent
         visible: vortex.style === "vortex"
 
-        // Gravitational anticipation: slight outward swell (0..0.18), then smooth implosion into 0
-        readonly property real implodeT: Math.max(0.0, (vortex.progress - 0.14) / 0.86)
-        readonly property real swell: Math.sin(Math.min(1.0, vortex.progress / 0.22) * Math.PI) * 0.035
+        // Gravitational anticipation: slight outward swell (0..0.18), then violent spiral implosion into 0
+        readonly property real implodeT: Math.max(0.0, (vortex.progress - 0.13) / 0.87)
+        readonly property real swell: Math.sin(Math.min(1.0, vortex.progress / 0.22) * Math.PI) * 0.045
+        // Visceral gravitational micro-shake peaking right before horizon crossing
+        readonly property real shakeAmp: Math.sin(Math.min(1.0, implodeT / 0.88) * Math.PI) * 9.0 * (1.0 - implodeT * 0.35)
+        readonly property real shakeX: Math.sin(vortex.progress * 97.0) * shakeAmp
+        readonly property real shakeY: Math.cos(vortex.progress * 113.0) * shakeAmp
 
-        // Chromatic/accent ghost trail lagging slightly behind the main desktop implosion
+        transform: Translate { x: vortexStage.shakeX; y: vortexStage.shakeY }
+
+        // Deep-space swirling cosmic nebula clouds behind the collapsing screen
         Item {
-            anchors.fill: parent
-            transformOrigin: Item.Center
-            readonly property real ghostT: Math.max(0.0, parent.implodeT - 0.045)
-            scale: Math.max(0.0, (1.0 + parent.swell) * (1.0 - Math.pow(ghostT, 1.35)))
-            rotation: Math.pow(ghostT, 1.45) * 190
-            opacity: vortex.progress > 0.18 ? Math.max(0.0, (1.0 - Math.pow(ghostT, 2.0)) * 0.34) : 0.0
+            anchors.centerIn: parent
+            width: vortex.diag * 0.9
+            height: width
+            rotation: vortex.progress * 140
+            scale: 0.4 + Math.sin(Math.min(1, vortex.progress / 0.92) * Math.PI) * 0.75
+            opacity: Math.sin(Math.min(1, vortex.progress / 0.95) * Math.PI) * 0.45
 
             Rectangle {
-                anchors.fill: parent
-                color: "transparent"
-                border.width: 10
-                border.color: vortex.accent
-                radius: ghostT * 120
-                layer.enabled: vortex.active && parent.opacity > 0.01
-                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 28 }
+                x: parent.width * 0.15; y: parent.height * 0.18
+                width: parent.width * 0.55; height: parent.height * 0.38; radius: height / 2
+                color: vortex.accent
+                layer.enabled: vortex.active
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
+            }
+            Rectangle {
+                x: parent.width * 0.32; y: parent.height * 0.46
+                width: parent.width * 0.52; height: parent.height * 0.34; radius: height / 2
+                color: vortex.accentAlt
+                layer.enabled: vortex.active
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
             }
         }
 
-        // Captured live desktop (windows + bar + wallpaper) spiraling smoothly into the black hole
+        // Triple chromatic gravitational-lensing ghost trails lagging behind the imploding desktop
+        Repeater {
+            model: [
+                { lag: 0.032, col: Qt.rgba(0.25, 0.92, 1.0, 0.85), alpha: 0.36, bw: 12 },
+                { lag: 0.062, col: vortex.accent, alpha: 0.42, bw: 16 },
+                { lag: 0.095, col: vortex.accentAlt, alpha: 0.28, bw: 20 }
+            ]
+            Item {
+                required property var modelData
+                anchors.fill: parent
+                transformOrigin: Item.Center
+                readonly property real gt: Math.max(0.0, vortexStage.implodeT - modelData.lag)
+                scale: Math.max(0.0, (1.0 + vortexStage.swell) * (1.0 - Math.pow(gt, 1.32)))
+                rotation: Math.pow(gt, 1.42) * 230
+                opacity: vortex.progress > 0.16 ? Math.max(0.0, (1.0 - Math.pow(gt, 2.0)) * modelData.alpha) : 0.0
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.width: modelData.bw
+                    border.color: modelData.col
+                    radius: gt * 220
+                    layer.enabled: vortex.active && parent.opacity > 0.01
+                    layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 32 }
+                }
+            }
+        }
+
+        // Captured live desktop (windows + bar + wallpaper) twisting & imploding into the black hole
         Item {
             id: screenRig
             anchors.fill: parent
             transformOrigin: Item.Center
-            scale: Math.max(0.0, (1.0 + parent.swell) * (1.0 - Math.pow(parent.implodeT, 1.35)))
-            rotation: Math.pow(parent.implodeT, 1.45) * 215
-            opacity: Math.max(0.0, 1.0 - Math.pow(parent.implodeT, 2.5))
+            scale: Math.max(0.0, (1.0 + vortexStage.swell) * (1.0 - Math.pow(vortexStage.implodeT, 1.32)))
+            rotation: Math.pow(vortexStage.implodeT, 1.42) * 245
+            opacity: Math.max(0.0, 1.0 - Math.pow(vortexStage.implodeT, 2.4))
 
             ScreencopyView {
                 anchors.fill: parent
@@ -212,53 +252,59 @@ PanelWindow {
                 live: false
             }
 
-            // Luminous accent edge-glow as gravity pulls the desktop edges inward
+            // Blazing chromatic edge-burn as gravity bends the desktop perimeter
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
-                border.width: Math.max(0, Math.sin(parent.parent.implodeT * Math.PI) * 12)
+                border.width: Math.max(0, Math.sin(vortexStage.implodeT * Math.PI) * 16)
                 border.color: vortex.accent
-                opacity: 0.75
+                opacity: 0.85
             }
 
-            // Progressive gravitational darkening
+            // Progressive gravitational darkening toward the singularity
             Rectangle {
                 anchors.fill: parent
                 color: "#000000"
-                opacity: parent.parent.implodeT * 0.5
+                opacity: vortexStage.implodeT * 0.55
             }
         }
 
-        // Initial outward gravitational shockwave ring
-        Rectangle {
-            anchors.centerIn: parent
-            visible: vortex.shock > 0.01 && vortex.shock < 0.99
-            width: 80 + vortex.diag * 0.75 * vortex.shock
-            height: width
-            radius: width / 2
-            color: "transparent"
-            border.width: Math.max(1, 8 * (1.0 - vortex.shock))
-            border.color: vortex.accent
-            opacity: (1.0 - vortex.shock) * 0.65
-            layer.enabled: visible
-            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 22 }
+        // Triple staggered outward gravitational-wave shockwave rings
+        Repeater {
+            model: [0.0, 0.14, 0.28]
+            Rectangle {
+                required property real modelData
+                readonly property real wt: Math.max(0.0, Math.min(1.0, (vortex.shock - modelData) / Math.max(0.1, 1.0 - modelData)))
+                anchors.centerIn: parent
+                visible: wt > 0.01 && wt < 0.99
+                width: 60 + vortex.diag * 0.95 * wt
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.width: Math.max(1.5, 11 * (1.0 - wt))
+                border.color: modelData === 0.14 ? "#ffffff" : vortex.accent
+                opacity: (1.0 - wt) * (modelData === 0.14 ? 0.5 : 0.72)
+                layer.enabled: visible
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.9; blurMax: 24 }
+            }
         }
 
-        // 28 orbiting star / matter streaks spiraling inward into the event horizon
+        // 60 hyper-speed warp stars & plasma streaks spiraling into the event horizon
         Item {
             anchors.centerIn: parent
             z: 15
-            opacity: Math.min(1, vortex.progress * 3.5) * (1.0 - Math.max(0, (vortex.progress - 0.88) / 0.12))
+            opacity: Math.min(1, vortex.progress * 3.8) * (1.0 - Math.max(0, (vortex.progress - 0.88) / 0.12))
 
             Repeater {
-                model: 28
+                model: 60
                 Item {
                     required property int index
-                    readonly property real baseAngle: (index / 28.0) * 360
-                    readonly property real lane: (index % 5) * 0.06
+                    readonly property real baseAngle: (index / 60.0) * 360 + (index % 7) * 5
+                    readonly property real lane: (index % 8) * 0.045
                     readonly property real st: Math.max(0, Math.min(1, (vortex.progress - lane) / (1.0 - lane)))
-                    readonly property real dist: (vortex.diag * (0.28 + (index % 4) * 0.08)) * Math.pow(1.0 - st, 1.55)
-                    readonly property real angDeg: baseAngle + Math.pow(st, 1.2) * (380 + (index % 3) * 110)
+                    readonly property real startR: vortex.diag * (0.24 + (index % 6) * 0.075)
+                    readonly property real dist: startR * Math.pow(1.0 - st, 1.65)
+                    readonly property real angDeg: baseAngle + Math.pow(st, 1.25) * (420 + (index % 4) * 120)
                     readonly property real angRad: angDeg * Math.PI / 180
 
                     x: Math.cos(angRad) * dist
@@ -267,95 +313,146 @@ PanelWindow {
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: Math.max(3, (26 + (index % 5) * 12) * (1.0 - st * 0.72))
-                        height: Math.max(1.5, (index % 3 === 0 ? 4.0 : 2.5) * (1.0 - st * 0.5))
+                        // Streaks elongate as they accelerate into gravity well
+                        width: Math.max(4, (22 + (index % 6) * 14 + Math.sin(st * Math.PI) * 38) * (1.0 - st * 0.65))
+                        height: Math.max(1.5, (index % 4 === 0 ? 4.5 : 2.2) * (1.0 - st * 0.45))
                         radius: height / 2
-                        color: index % 3 === 0 ? "#ffffff" : (index % 2 === 0 ? vortex.accent : vortex.accentAlt)
-                        opacity: Math.sin(st * Math.PI) * 0.92
+                        color: index % 4 === 0 ? "#ffffff" : (index % 2 === 0 ? vortex.accent : vortex.accentAlt)
+                        opacity: Math.sin(st * Math.PI) * 0.95
                     }
                 }
             }
         }
 
-        // Multi-layered Interstellar Black Hole Core
+        // Relativistic Polar Energy Jets (shoot briefly from north/south poles at peak implosion!)
+        Item {
+            anchors.centerIn: parent
+            z: 17
+            rotation: -14 + vortex.progress * 24
+            readonly property real jetPeak: Math.sin(Math.max(0, Math.min(1, (vortex.progress - 0.30) / 0.58)) * Math.PI)
+            opacity: jetPeak * 0.85
+            visible: opacity > 0.01
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 14 * parent.jetPeak
+                height: vortex.height * 0.95 * parent.jetPeak
+                radius: width / 2
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.35; color: vortex.accent }
+                    GradientStop { position: 0.5; color: "#ffffff" }
+                    GradientStop { position: 0.65; color: vortex.accent }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+                layer.enabled: parent.visible
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 32; autoPaddingEnabled: true }
+            }
+        }
+
+        // Gargantua Multi-Axis Black Hole Core
         Item {
             anchors.centerIn: parent
             z: 20
             readonly property real coreScale: vortex.progress < 0.86
-                ? (0.10 + 1.12 * Math.sin(Math.min(1, vortex.progress / 0.86) * Math.PI))
+                ? (0.10 + 1.22 * Math.sin(Math.min(1, vortex.progress / 0.86) * Math.PI))
                 : Math.max(0, (1.0 - vortex.progress) / 0.14 * 0.10)
-            width: 280
-            height: 280
+            width: 340
+            height: 340
             scale: coreScale
             opacity: Math.min(1, vortex.progress * 4.5) * (1.0 - Math.max(0, (vortex.progress - 0.89) / 0.11))
 
-            // Outer glowing accretion halo
+            // Outer blazing gravitational-lensing Einstein halo
             Rectangle {
                 anchors.centerIn: parent
-                width: 230; height: 230; radius: 115
+                width: 264; height: 264; radius: 132
                 color: "transparent"
-                border.width: 20
+                border.width: 24
                 border.color: vortex.accent
-                rotation: vortex.progress * 360
+                rotation: vortex.progress * 380
                 layer.enabled: vortex.active
-                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 48; autoPaddingEnabled: true }
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 56; autoPaddingEnabled: true }
             }
 
-            // Counter-rotating secondary orbital ring
+            // Counter-rotating secondary orbital energy ring
             Rectangle {
                 anchors.centerIn: parent
-                width: 186; height: 186; radius: 93
+                width: 210; height: 210; radius: 105
                 color: "transparent"
-                border.width: 4
+                border.width: 5
                 border.color: vortex.accentAlt
-                opacity: 0.72
-                rotation: -vortex.progress * 520
+                opacity: 0.82
+                rotation: -vortex.progress * 620
                 layer.enabled: vortex.active
-                layer.effect: MultiEffect { blurEnabled: true; blur: 0.8; blurMax: 20; autoPaddingEnabled: true }
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 24; autoPaddingEnabled: true }
             }
 
-            // Tilted Interstellar-style elliptical accretion disc
+            // Upper & lower gravitational-lensed arches (Interstellar Gargantua light-bending)
+            Rectangle {
+                anchors.centerIn: parent
+                width: 178; height: 178; radius: 89
+                color: "transparent"
+                border.width: 8
+                border.color: "#ffffff"
+                opacity: 0.55
+                layer.enabled: vortex.active
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.9; blurMax: 22; autoPaddingEnabled: true }
+            }
+
+            // Wide tilted blazing Gargantua accretion disc (3 plasma layers)
             Item {
                 anchors.centerIn: parent
-                width: 310; height: 74
-                rotation: -16 + vortex.progress * 28
+                width: 440; height: 88
+                rotation: -14 + vortex.progress * 26
+
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
                     color: "transparent"
-                    border.width: 6
+                    border.width: 14
                     border.color: vortex.accent
-                    opacity: 0.85
+                    opacity: 0.92
                     layer.enabled: vortex.active
-                    layer.effect: MultiEffect { blurEnabled: true; blur: 0.9; blurMax: 22; autoPaddingEnabled: true }
+                    layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 30; autoPaddingEnabled: true }
                 }
                 Rectangle {
                     anchors.centerIn: parent
-                    width: parent.width - 14; height: parent.height - 20
+                    width: parent.width - 18; height: parent.height - 22
                     radius: height / 2
                     color: "transparent"
-                    border.width: 2
+                    border.width: 5
+                    border.color: vortex.accentAlt
+                    opacity: 0.9
+                    layer.enabled: vortex.active
+                    layer.effect: MultiEffect { blurEnabled: true; blur: 0.7; blurMax: 14; autoPaddingEnabled: true }
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width - 34; height: parent.height - 42
+                    radius: height / 2
+                    color: "transparent"
+                    border.width: 2.5
                     border.color: "#ffffff"
-                    opacity: 0.78
+                    opacity: 0.95
                 }
             }
 
-            // Inner white-hot photon ring
+            // Inner white-hot photon sphere
             Rectangle {
                 anchors.centerIn: parent
-                width: 140; height: 140; radius: 70
+                width: 146; height: 146; radius: 73
                 color: "transparent"
-                border.width: 3.5
+                border.width: 4
                 border.color: "#ffffff"
-                opacity: 0.95
+                opacity: 0.98
                 layer.enabled: vortex.active
-                layer.effect: MultiEffect { blurEnabled: true; blur: 0.75; blurMax: 16; autoPaddingEnabled: true }
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.8; blurMax: 18; autoPaddingEnabled: true }
             }
 
             // Pitch-black event horizon core
             Rectangle {
                 anchors.centerIn: parent
-                width: 130; height: 130; radius: 65
+                width: 134; height: 134; radius: 67
                 color: "#000000"
             }
         }
@@ -463,51 +560,85 @@ PanelWindow {
         }
     }
 
-    // ── Final Pinpoint Singularity / Phosphor Anamorphic Star-Flash ──
+    // ── Final Pinpoint Singularity / 4-Axis Supernova Anamorphic Star-Flash ──
     Item {
         anchors.centerIn: parent
         z: 35
         visible: vortex.spark > 0.005 && vortex.style !== "fade"
         opacity: vortex.spark
 
+        // Expanding final shock-ring on singularity collapse
+        Rectangle {
+            anchors.centerIn: parent
+            width: 30 + (1.0 - vortex.spark) * 280
+            height: width
+            radius: width / 2
+            color: "transparent"
+            border.width: 4 * vortex.spark
+            border.color: vortex.accent
+            opacity: vortex.spark * 0.75
+            layer.enabled: visible
+            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 18; autoPaddingEnabled: true }
+        }
+
         // Wide anamorphic horizontal lens flare
         Rectangle {
             anchors.centerIn: parent
-            width: 340 * vortex.spark
-            height: 4 * vortex.spark
-            radius: 2
+            width: 520 * vortex.spark
+            height: 5 * vortex.spark
+            radius: 2.5
             color: "#ffffff"
             layer.enabled: visible
-            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 18; autoPaddingEnabled: true }
+            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 20; autoPaddingEnabled: true }
         }
 
         // Accent secondary horizontal halo
         Rectangle {
             anchors.centerIn: parent
-            width: 240 * vortex.spark
-            height: 10 * vortex.spark
-            radius: 5
+            width: 360 * vortex.spark
+            height: 14 * vortex.spark
+            radius: 7
             color: vortex.accent
-            opacity: 0.7
+            opacity: 0.75
             layer.enabled: visible
-            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 24; autoPaddingEnabled: true }
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 28; autoPaddingEnabled: true }
         }
 
         // Vertical star flare
         Rectangle {
             anchors.centerIn: parent
-            width: 4 * vortex.spark
-            height: 140 * vortex.spark
-            radius: 2
+            width: 5 * vortex.spark
+            height: 220 * vortex.spark
+            radius: 2.5
             color: vortex.accent
             layer.enabled: visible
-            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 16; autoPaddingEnabled: true }
+            layer.effect: MultiEffect { blurEnabled: true; blur: 0.85; blurMax: 18; autoPaddingEnabled: true }
         }
 
-        // Pinpoint white core
+        // Diagonal cross-star spikes
         Rectangle {
             anchors.centerIn: parent
-            width: 24 * vortex.spark
+            width: 180 * vortex.spark
+            height: 3 * vortex.spark
+            radius: 1.5
+            rotation: 45
+            color: "#ffffff"
+            opacity: 0.75
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 180 * vortex.spark
+            height: 3 * vortex.spark
+            radius: 1.5
+            rotation: -45
+            color: vortex.accentAlt
+            opacity: 0.75
+        }
+
+        // Pinpoint white-hot core
+        Rectangle {
+            anchors.centerIn: parent
+            width: 32 * vortex.spark
             height: width
             radius: width / 2
             color: "#ffffff"
